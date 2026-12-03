@@ -1064,10 +1064,10 @@ def _build_simulated_ecommerce_html(cycle: int, auto_fix: bool) -> str:
 <body>
   <header>
     <div class="nav-container">
-      <div class="logo"><span>AURA</span><span class="logo-badge">STUDIO</span></div>
+      <div class="logo"><span>Aura</span><span class="logo-badge">Store</span></div>
       <div class="search-wrapper">
-        <span class="search-icon">🔍</span>
-        <input id="searchInput" class="search-input" type="text" placeholder="Search products..." />
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="searchInput" class="search-input" type="text" placeholder="Search" />
       </div>
       <div class="header-actions">
         <button id="openCartBtn" class="cart-btn" type="button">
@@ -1080,9 +1080,9 @@ def _build_simulated_ecommerce_html(cycle: int, auto_fix: bool) -> str:
   <section class="hero">
     <div class="hero-card">
       <div>
-        <h1>Precision Engineered Essentials</h1>
-        <p>A minimalist catalog built from scratch with reactive client state, instant search, dynamic cart drawer, and live checkout simulation.</p>
-        <span class="hero-pill">✓ 2026 Collection · Free Worldwide Shipping over $100</span>
+        <h1>Precision engineered essentials</h1>
+        <p>Minimalist hardware catalog with live search, category filtering, slide-out bag, promo calculation, and checkout simulation.</p>
+        <span class="hero-pill">2026 Collection · Free shipping over $100</span>
       </div>
     </div>
   </section>
@@ -1132,12 +1132,12 @@ def _build_simulated_ecommerce_html(cycle: int, auto_fix: bool) -> str:
   <div id="toast" class="toast">Added to bag</div>
   <script>
     const PRODUCTS = [
-      {{ id: 1, name: "Aura Studio Wireless Headphones", category: "audio", price: 299, rating: 4.9, icon: "🎧", tag: "BEST SELLER" }},
-      {{ id: 2, name: "Precision CNC Matte Keyboard", category: "workspace", price: 175, rating: 4.8, icon: "⌨️", tag: "NEW" }},
-      {{ id: 3, name: "Obsidian Smartwatch Ultra", category: "wearables", price: 380, rating: 4.9, icon: "⌚", tag: "FEATURED" }},
-      {{ id: 4, name: "Aerospace Aluminum Laptop Riser", category: "workspace", price: 65, rating: 4.7, icon: "💻", tag: "POPULAR" }},
-      {{ id: 5, name: "Ceramic Fast Wireless Charger", category: "workspace", price: 89, rating: 4.6, icon: "⚡", tag: "MINIMAL" }},
-      {{ id: 6, name: "Noise-Canceling Earbuds Pro", category: "audio", price: 169, rating: 4.8, icon: "🎵", tag: "SALE" }},
+      {{ id: 1, name: "Aura Studio Wireless Headphones", category: "audio", price: 299, rating: 4.9, icon: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>', tag: "Best seller" }},
+      {{ id: 2, name: "Precision CNC Matte Keyboard", category: "workspace", price: 175, rating: 4.8, icon: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M8 13h8"/></svg>', tag: "New" }},
+      {{ id: 3, name: "Obsidian Smartwatch Ultra", category: "wearables", price: 380, rating: 4.9, icon: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="6"/><polyline points="12 10 12 12 13 13"/><path d="m16.13 7.66-.81-4.05a2 2 0 0 0-2-1.61h-2.68a2 2 0 0 0-2 1.61l-.78 4.05"/><path d="m7.88 16.36.8 4a2 2 0 0 0 2 1.61h2.72a2 2 0 0 0 2-1.61l.81-4.05"/></svg>', tag: "Featured" }},
+      {{ id: 4, name: "Aerospace Aluminum Laptop Riser", category: "workspace", price: 65, rating: 4.7, icon: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16"/></svg>', tag: "Popular" }},
+      {{ id: 5, name: "Ceramic Fast Wireless Charger", category: "workspace", price: 89, rating: 4.6, icon: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>', tag: "Minimal" }},
+      {{ id: 6, name: "Noise-Canceling Earbuds Pro", category: "audio", price: 169, rating: 4.8, icon: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>', tag: "Sale" }},
     ];
     let cart = [], discountApplied = false, activeCategory = "all", searchQuery = "";
     const el = id => document.getElementById(id);
@@ -1224,12 +1224,12 @@ def _build_simulated_ecommerce_html(cycle: int, auto_fix: bool) -> str:
     if (couponBtn) {{
       couponBtn.addEventListener("click", () => {{
         const code = (el("couponInput").value || "").trim().toUpperCase();
-        if (code === "PROMO20") {{ discountApplied = true; updateCart(); showToast("Promo PROMO20 applied: 20% discount!"); }}
+        if (code === "PROMO20") {{ discountApplied = true; updateCart(); showToast("Promo PROMO20 applied: 20% discount"); }}
         else showToast("Invalid code. Try PROMO20");
       }});
     }}
     el("checkoutBtn").addEventListener("click", () => {{
-      if (!cart.length) {{ showToast("Your bag is empty!"); return; }}
+      if (!cart.length) {{ showToast("Your bag is empty"); return; }}
       closeCart();
       el("checkoutModal").classList.add("open");
     }});
@@ -1241,9 +1241,142 @@ def _build_simulated_ecommerce_html(cycle: int, auto_fix: bool) -> str:
       cart = [];
       discountApplied = false;
       updateCart();
-      showToast(`Order ${{orderId}} confirmed! Thank you.`);
+      showToast(`Order ${{orderId}} confirmed`);
     }});
     renderProducts();
+  </script>
+</body>
+</html>"""
+
+
+def _build_simulated_todo_html(cycle: int) -> str:
+    """Generate a clean forest-mint interactive Todo application."""
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task Manager — Studio Build</title>
+  <style>
+    * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+    body {{ background: #F8F9FF; color: #0B1C30; font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; padding: 28px 20px; }}
+    .shell {{ max-width: 560px; margin: 0 auto; background: #FFFFFF; border: 1px solid #BFC9C4; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(11,28,48,0.06); }}
+    .head {{ display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #BFC9C4; padding-bottom: 14px; margin-bottom: 16px; }}
+    h1 {{ font-size: 20px; font-weight: 700; }}
+    .sub {{ font-size: 13px; color: #3F4945; margin-top: 2px; }}
+    .pill {{ background: #B9FFE8; color: #004537; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }}
+    form {{ display: flex; gap: 8px; margin-bottom: 14px; }}
+    input[type="text"] {{ flex: 1; border: 1px solid #BFC9C4; border-radius: 8px; padding: 9px 12px; font-size: 14px; color: #0B1C30; }}
+    input[type="text"]:focus {{ outline: none; border-color: #004537; }}
+    button {{ background: #004537; color: #FFFFFF; border: none; border-radius: 8px; padding: 9px 16px; font-size: 13px; font-weight: 600; cursor: pointer; }}
+    button:hover {{ background: #0F5E4D; }}
+    ul {{ list-style: none; display: flex; flex-direction: column; gap: 8px; }}
+    li {{ display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border: 1px solid #DBE5DF; border-radius: 8px; background: #F8F9FF; }}
+    label {{ display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14px; flex: 1; }}
+    .done {{ text-decoration: line-through; color: #6F7975; }}
+    .del {{ background: transparent; color: #6F7975; padding: 4px 8px; }}
+    .del:hover {{ background: #FFDAD6; color: #93000A; }}
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="head">
+      <div>
+        <h1>Task Manager</h1>
+        <p class="sub">Built by Synapse Multi-AI Team (Cycle {cycle})</p>
+      </div>
+      <span id="remBadge" class="pill">2 remaining</span>
+    </div>
+    <form id="todoForm">
+      <input id="todoInput" type="text" placeholder="Add a new task..." />
+      <button type="submit">Add</button>
+    </form>
+    <ul id="todoList"></ul>
+  </div>
+  <script>
+    let items = [
+      {{ id: 1, text: "Review Researcher architecture spec", done: true }},
+      {{ id: 2, text: "Verify QA Sentinel checks", done: false }},
+      {{ id: 3, text: "Ship production release", done: false }}
+    ];
+    const listEl = document.getElementById("todoList");
+    const remEl = document.getElementById("remBadge");
+    function draw() {{
+      remEl.textContent = items.filter(i => !i.done).length + " remaining";
+      listEl.innerHTML = items.map(i => `
+        <li>
+          <label><input type="checkbox" ${{i.done ? "checked" : ""}} onchange="toggleTodo(${{i.id}})" /><span class="${{i.done ? "done" : ""}}">${{i.text.replace(/</g, "&lt;")}}</span></label>
+          <button type="button" class="del" onclick="removeTodo(${{i.id}})">✕</button>
+        </li>`).join("");
+    }}
+    window.toggleTodo = id => {{ const t = items.find(i => i.id === id); if (t) t.done = !t.done; draw(); }};
+    window.removeTodo = id => {{ items = items.filter(i => i.id !== id); draw(); }};
+    document.getElementById("todoForm").addEventListener("submit", e => {{
+      e.preventDefault();
+      const inp = document.getElementById("todoInput");
+      if (!inp.value.trim()) return;
+      items.unshift({{ id: Date.now(), text: inp.value.trim(), done: false }});
+      inp.value = "";
+      draw();
+    }});
+    draw();
+  </script>
+</body>
+</html>"""
+
+
+def _build_simulated_calculator_html(cycle: int) -> str:
+    """Generate a clean forest-mint interactive Calculator application."""
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculator — Studio Build</title>
+  <style>
+    * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+    body {{ background: #F8F9FF; color: #0B1C30; font-family: "Instrument Sans", -apple-system, sans-serif; padding: 32px 20px; display: flex; justify-content: center; }}
+    .calc {{ width: 320px; background: #FFFFFF; border: 1px solid #BFC9C4; border-radius: 14px; padding: 18px; box-shadow: 0 2px 6px rgba(11,28,48,0.06); }}
+    .screen {{ background: #213145; color: #EAF1FF; border-radius: 10px; padding: 16px; text-align: right; margin-bottom: 14px; }}
+    .expr {{ font-family: "Source Code Pro", monospace; font-size: 12px; color: #AAF1DA; min-height: 16px; }}
+    .val {{ font-size: 32px; font-weight: 700; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; }}
+    .grid {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }}
+    button {{ padding: 14px 0; border-radius: 8px; border: 1px solid #DBE5DF; background: #EFF4FF; color: #0B1C30; font-size: 15px; font-weight: 600; cursor: pointer; }}
+    button:hover {{ background: #DCE9FF; }}
+    button.eq {{ background: #004537; color: #FFFFFF; border-color: #004537; }}
+    button.eq:hover {{ background: #0F5E4D; }}
+    .meta {{ margin-top: 12px; text-align: center; font-size: 11px; color: #6F7975; }}
+  </style>
+</head>
+<body>
+  <div class="calc">
+    <div class="screen">
+      <div id="expr" class="expr"></div>
+      <div id="disp" class="val">0</div>
+    </div>
+    <div class="grid" id="keys"></div>
+    <div class="meta">Synapse Multi-AI Build · Cycle {cycle}</div>
+  </div>
+  <script>
+    const keys = ["C","(",")","/","7","8","9","*","4","5","6","-","1","2","3","+","0",".","%","="];
+    let expr = "";
+    const disp = document.getElementById("disp");
+    const exprEl = document.getElementById("expr");
+    document.getElementById("keys").innerHTML = keys.map(k => `<button type="button" class="${{k === "=" ? "eq" : ""}}" onclick="press('${{k}}')">${{k}}</button>`).join("");
+    window.press = k => {{
+      if (k === "C") {{ expr = ""; disp.textContent = "0"; exprEl.textContent = ""; return; }}
+      if (k === "=") {{
+        try {{
+          const res = Function('"use strict";return (' + expr + ')')();
+          exprEl.textContent = expr + " =";
+          disp.textContent = String(res);
+          expr = String(res);
+        }} catch {{ disp.textContent = "Error"; expr = ""; }}
+        return;
+      }}
+      expr += k;
+      disp.textContent = expr;
+    }};
   </script>
 </body>
 </html>"""
@@ -1602,7 +1735,12 @@ def _build_simulated_response(
         )
 
     if role == "coder":
-        web_app = _build_simulated_generic_app_html(topic, cycle, auto_fix)
+        if any(k in lower_topic for k in ("todo", "task")):
+            web_app = _build_simulated_todo_html(cycle)
+        elif "calc" in lower_topic:
+            web_app = _build_simulated_calculator_html(cycle)
+        else:
+            web_app = _build_simulated_generic_app_html(topic, cycle, auto_fix)
         buggy_guard = (
             "    # Draft omits empty-string check in Cycle 1 (QA will flag)\n"
             if auto_fix and cycle == 1

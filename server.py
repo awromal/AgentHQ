@@ -1,4 +1,4 @@
-"""HTTP & SSE server for Synapse Studio Multi-AI Collaboration Web App."""
+"""HTTP & SSE server for AgentHQ Multi-AI Collaboration Web App."""
 
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ def create_handler(manager: RunManager, static_dir: Path = STATIC_DIR):
             path = parsed.path
 
             if path == "/api/health":
-                self._send_json(HTTPStatus.OK, {"ok": True, "service": "synapse-multi-ai-studio"})
+                self._send_json(HTTPStatus.OK, {"ok": True, "service": "agenthq"})
                 return
 
             if path == "/api/providers":
@@ -299,10 +299,10 @@ def create_handler(manager: RunManager, static_dir: Path = STATIC_DIR):
 
 
 def run_server(host: str = "127.0.0.1", port: int = 8765) -> None:
-    """Start the Synapse Multi-AI Studio HTTP server."""
+    """Start the AgentHQ HTTP server."""
     manager = RunManager(DATA_DIR)
     server = ThreadingHTTPServer((host, port), create_handler(manager))
-    print(f"Synapse Multi-AI Studio running at http://{host}:{port}", flush=True)
+    print(f"AgentHQ running at http://{host}:{port}", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

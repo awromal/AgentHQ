@@ -1,4 +1,4 @@
-# Synapse Studio — Multi-AI Collaboration Orchestrator
+# AgentHQ — Multi-AI Collaboration Orchestrator
 
 A local web application where **four distinct AI models collaborate** in a live, observable software-engineering pipeline:
 

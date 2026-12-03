@@ -1,4 +1,4 @@
-"""Unit and HTTP integration tests for Synapse Multi-AI Studio."""
+"""Unit and HTTP integration tests for AgentHQ."""
 
 from __future__ import annotations
 
@@ -112,7 +112,7 @@ class TestOrchestratorAndServer(unittest.TestCase):
         status, headers, body = self._get("/")
         self.assertEqual(status, 200)
         self.assertIn("text/html", headers.get("Content-Type", ""))
-        self.assertIn(b"Synapse Studio", body)
+        self.assertIn(b"AgentHQ", body)
 
         status, headers, js_body = self._get("/app.js")
         self.assertEqual(status, 200)

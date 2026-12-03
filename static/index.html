@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Synapse Studio — Multi-AI Collaboration Orchestrator</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">S4</div>
+        <div>
+          <h1>Synapse Studio</h1>
+          <p class="subtitle">Multi-AI Engineering Pipeline: Research → Code → QA → Whole-Project Review</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="serverBadge" class="pill pill-neutral">Connecting…</span>
+        <button id="exportMdBtn" class="btn btn-ghost" type="button" disabled>Export Dossier (.md)</button>
+        <button id="exportZipBtn" class="btn btn-ghost" type="button" disabled>Download Code (.zip)</button>
+      </div>
+    </header>
+
+    <!-- Visual Pipeline Topology Bar -->
+    <section class="pipeline-bar" aria-label="Multi-AI Pipeline Status">
+      <div class="stage-node" data-role="researcher">
+        <div class="stage-head">
+          <span class="role-dot role-researcher"></span>
+          <span class="stage-title">1. Researcher</span>
+          <span class="stage-status" id="status-researcher">Idle</span>
+        </div>
+        <div class="stage-meta" id="meta-researcher">sim-research-pro</div>
+      </div>
+
+      <div class="pipeline-arrow" aria-hidden="true">→</div>
+
+      <div class="stage-node" data-role="coder">
+        <div class="stage-head">
+          <span class="role-dot role-coder"></span>
+          <span class="stage-title">2. Coder</span>
+          <span class="stage-status" id="status-coder">Idle</span>
+        </div>
+        <div class="stage-meta" id="meta-coder">sim-coder-sonnet</div>
+      </div>
+
+      <div class="pipeline-arrow" aria-hidden="true">⇄</div>
+
+      <div class="stage-node" data-role="qa">
+        <div class="stage-head">
+          <span class="role-dot role-qa"></span>
+          <span class="stage-title">3. QA Engineer</span>
+          <span class="stage-status" id="status-qa">Idle</span>
+        </div>
+        <div class="stage-meta" id="meta-qa">sim-qa-sentinel</div>
+      </div>
+
+      <div class="pipeline-arrow" aria-hidden="true">→</div>
+
+      <div class="stage-node" data-role="reviewer">
+        <div class="stage-head">
+          <span class="role-dot role-reviewer"></span>
+          <span class="stage-title">4. Project Reviewer</span>
+          <span class="stage-status" id="status-reviewer">Idle</span>
+        </div>
+        <div class="stage-meta" id="meta-reviewer">sim-reviewer-opus</div>
+      </div>
+    </section>
+
+    <!-- Main 2-Column Workspace -->
+    <main class="workspace">
+      <!-- Left Sidebar: Prompt + Per-Role AI Model Config + History -->
+      <aside class="sidebar">
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Project Brief</h2>
+            <span class="hint">4 AI models collaborate</span>
+          </div>
+
+          <div class="preset-row" id="presetContainer" aria-label="Quick project presets"></div>
+
+          <label class="field-label" for="goalInput">What should the AI team build &amp; review?</label>
+          <textarea
+            id="goalInput"
+            rows="4"
+            placeholder="e.g., Build a thread-safe URL shortener API with rate limiting, validation, and unit tests..."
+          ></textarea>
+
+          <label class="field-label" for="constraintsInput">Engineering Constraints (optional)</label>
+          <input
+            id="constraintsInput"
+            type="text"
+            placeholder="e.g., Python stdlib only, strict input bounds, full test coverage"
+          />
+
+          <label class="toggle-row">
+            <input id="autoFixToggle" type="checkbox" checked />
+            <span>Enable QA → Coder Auto-Fix Loop (up to 2 cycles)</span>
+          </label>
+
+          <div class="cta-row">
+            <button id="launchBtn" class="btn btn-primary" type="button">Launch Multi-AI Team</button>
+            <button id="cancelBtn" class="btn btn-danger" type="button" disabled>Stop</button>
+          </div>
+          <p id="formError" class="error-banner" role="alert" hidden></p>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Model Assignment</h2>
+            <span class="hint">Mix providers per role</span>
+          </div>
+          <div id="roleCards" class="role-cards"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Recent Runs</h2>
+            <button id="refreshHistoryBtn" class="btn-link" type="button">Refresh</button>
+          </div>
+          <ul id="historyList" class="history-list">
+            <li class="history-empty">No runs yet. Launch a team above!</li>
+          </ul>
+        </section>
+      </aside>
+
+      <!-- Right Main Stage -->
+      <section class="stage-panel">
+        <nav class="tab-bar" role="tablist" aria-label="Workspace Views">
+          <button class="tab-btn active" role="tab" aria-selected="true" data-tab="preview">
+            Browse App <span class="tab-badge" id="previewBadge">READY</span>
+          </button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="feed">
+            Collaboration Feed
+          </button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="code">
+            Code Explorer <span class="tab-badge" id="fileCountBadge">0</span>
+          </button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="qa">
+            QA &amp; Defects <span class="tab-badge" id="qaBadge">—</span>
+          </button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="review">
+            Project Review <span class="tab-badge" id="reviewScoreBadge">—</span>
+          </button>
+        </nav>
+
+        <!-- Tab 0: Live Interactive App Browser -->
+        <div id="tab-preview" class="tab-content active" role="tabpanel">
+          <div class="browser-chrome">
+            <div class="browser-dots" aria-hidden="true">
+              <span class="browser-dot"></span>
+              <span class="browser-dot"></span>
+              <span class="browser-dot"></span>
+            </div>
+            <div class="browser-url-bar">
+              <span class="browser-lock" aria-hidden="true">🔒</span>
+              <span id="previewUrlText" class="browser-url">http://127.0.0.1:8765/preview/</span>
+            </div>
+            <div class="viewport-controls">
+              <button type="button" class="viewport-btn active" data-vp="100%">Desktop</button>
+              <button type="button" class="viewport-btn" data-vp="768px">Tablet</button>
+              <button type="button" class="viewport-btn" data-vp="375px">Mobile</button>
+            </div>
+            <div class="browser-actions">
+              <button id="refreshPreviewBtn" class="btn btn-ghost btn-sm" type="button" title="Refresh Live App">⟳ Refresh</button>
+              <button id="openNewTabBtn" class="btn btn-primary btn-sm" type="button" title="Open Fullscreen in New Window">Open in New Tab ↗</button>
+            </div>
+          </div>
+          <div class="preview-stage" id="previewStage">
+            <div id="previewEmptyState" class="empty-state">
+              <h3>No Application Built Yet</h3>
+              <p>
+                Type a prompt below (e.g. <em>"Build an e-commerce application"</em>) and click <strong>Launch Multi-AI Team</strong>.
+                The 4 AI models will build the complete interactive web application, and it will load live right here for you to browse, click, add to cart, and test.
+              </p>
+            </div>
+            <iframe id="appPreviewFrame" class="preview-frame" sandbox="allow-scripts allow-same-origin allow-modals allow-forms" hidden></iframe>
+          </div>
+        </div>
+
+        <!-- Tab 1: Live Collaboration Feed -->
+        <div id="tab-feed" class="tab-content" role="tabpanel" hidden>
+          <div id="feedContainer" class="feed-container">
+            <div class="empty-state">
+              <h3>Ready for Multi-Model Collaboration</h3>
+              <p>
+                Assign different AI models (or use the built-in offline simulator) to
+                <strong>Researcher</strong>, <strong>Coder</strong>, <strong>QA Engineer</strong>, and
+                <strong>Project Reviewer</strong>, then click <strong>Launch Multi-AI Team</strong>.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Code Explorer -->
+        <div id="tab-code" class="tab-content" role="tabpanel" hidden>
+          <div class="code-layout">
+            <div class="file-tree-pane">
+              <div class="pane-title">Generated Files &amp; AST Checks</div>
+              <ul id="fileList" class="file-list">
+                <li class="history-empty">No code generated yet.</li>
+              </ul>
+            </div>
+            <div class="code-viewer-pane">
+              <div class="code-toolbar">
+                <span id="activeFileName" class="mono">Select a file</span>
+                <button id="copyCodeBtn" class="btn btn-ghost btn-sm" type="button" disabled>Copy Code</button>
+              </div>
+              <pre id="codeContent" class="code-block"><code>// Generated project files will appear here.</code></pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: QA & Defects -->
+        <div id="tab-qa" class="tab-content" role="tabpanel" hidden>
+          <div id="qaDashboard" class="dashboard-pad">
+            <div class="empty-state">
+              <h3>QA Verification Pending</h3>
+              <p>Once the Coder finishes, the QA Engineer AI checks AST syntax, edge cases, and test assertions.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 4: Whole-Project Review -->
+        <div id="tab-review" class="tab-content" role="tabpanel" hidden>
+          <div id="reviewDashboard" class="dashboard-pad">
+            <div class="empty-state">
+              <h3>Whole-Project Review Pending</h3>
+              <p>After QA completes, the Project Reviewer AI scores architecture, code quality, security, and release readiness.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

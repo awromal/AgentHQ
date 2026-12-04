@@ -109,6 +109,9 @@
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body class="bg-surface text-on-surface font-body antialiased selection:bg-primary-90 selection:text-primary">
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:px-3 focus:py-2 focus:rounded-md focus:bg-primary focus:text-on-primary focus:font-label focus:text-label-sm focus:shadow-lg">
+    Skip to main content
+  </a>
 
   <!-- =================================================================== -->
   <!-- SCREEN 1: LANDING / PROJECT ENTRY SCREEN                            -->
@@ -120,37 +123,33 @@
         <!-- Brand Header -->
         <div class="flex items-center justify-between px-1">
           <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded bg-primary-95 border border-primary-90 flex items-center justify-center shrink-0">
+            <div class="w-8 h-8 rounded bg-primary-95 border border-primary-90 flex items-center justify-center shrink-0" aria-hidden="true">
               <span class="font-headline text-headline-sm text-primary">A</span>
             </div>
-            <span class="font-headline text-headline-sm text-on-surface">AgentHQ</span>
+            <span class="font-headline text-headline-sm text-on-surface" translate="no">AgentHQ</span>
           </div>
-          <button id="btn-landing-collapse" type="button" title="Go to workspace" class="text-on-surface-variant hover:text-primary p-1 rounded">
-            <span class="material-symbols-outlined text-[18px]">keyboard_double_arrow_left</span>
+          <button id="btn-landing-collapse" type="button" aria-label="Open workbench" title="Go to workspace" class="text-on-surface-variant hover:text-primary p-1.5 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">keyboard_double_arrow_left</span>
           </button>
         </div>
 
         <!-- Primary Nav Links -->
         <nav class="flex flex-col gap-1" aria-label="Home navigation">
-          <button type="button" data-landing-nav="home" class="landing-nav-btn flex items-center gap-3 px-3 py-2.5 rounded-md bg-primary-95/70 text-primary font-label text-label-md text-left">
-            <span class="material-symbols-outlined text-[19px]">home</span>
+          <button type="button" data-landing-nav="home" aria-current="page" class="landing-nav-btn flex items-center gap-3 px-3 py-2.5 rounded-md bg-primary-95/70 text-primary font-label text-label-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">home</span>
             <span>Home</span>
           </button>
-          <button type="button" data-landing-nav="projects" class="landing-nav-btn flex items-center gap-3 px-3 py-2.5 rounded-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label text-label-md text-left transition-colors duration-state-change">
-            <span class="material-symbols-outlined text-[19px]">folder_open</span>
+          <button type="button" data-landing-nav="projects" class="landing-nav-btn flex items-center gap-3 px-3 py-2.5 rounded-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label text-label-md text-left transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">folder_open</span>
             <span>My Projects</span>
           </button>
-          <button type="button" data-landing-nav="templates" class="landing-nav-btn flex items-center gap-3 px-3 py-2.5 rounded-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label text-label-md text-left transition-colors duration-state-change">
-            <span class="material-symbols-outlined text-[19px]">grid_view</span>
-            <span>Templates</span>
+          <button type="button" data-landing-nav="workbench" class="landing-nav-btn flex items-center gap-3 px-3 py-2.5 rounded-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label text-label-md text-left transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">terminal</span>
+            <span>Workbench</span>
           </button>
-          <button type="button" data-landing-nav="explore" class="landing-nav-btn flex items-center gap-3 px-3 py-2.5 rounded-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label text-label-md text-left transition-colors duration-state-change">
-            <span class="material-symbols-outlined text-[19px]">explore</span>
-            <span>Explore</span>
-          </button>
-          <button type="button" data-landing-nav="settings" class="landing-nav-btn flex items-center gap-3 px-3 py-2.5 rounded-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label text-label-md text-left transition-colors duration-state-change">
-            <span class="material-symbols-outlined text-[19px]">settings</span>
-            <span>Settings</span>
+          <button type="button" data-landing-nav="settings" class="landing-nav-btn flex items-center gap-3 px-3 py-2.5 rounded-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label text-label-md text-left transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">tune</span>
+            <span>AI Models</span>
           </button>
         </nav>
       </div>
@@ -158,109 +157,119 @@
       <!-- Bottom Promo Card & Version -->
       <div class="flex flex-col gap-3">
         <div class="rounded-lg p-4 border border-primary-90/80 bg-gradient-to-br from-primary-99 via-primary-95/60 to-primary-90/40 flex flex-col gap-2">
-          <span class="material-symbols-outlined text-[18px] text-primary">auto_awesome</span>
+          <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">auto_awesome</span>
           <div class="font-headline text-label-lg text-on-surface">Build. Innovate. Grow.</div>
           <p class="font-body text-[12px] leading-relaxed text-on-surface-variant">Turn your ideas into working applications with 4 collaborating AI models.</p>
-          <button id="btn-start-exploring" type="button" class="mt-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-primary text-on-primary hover:bg-primary-container font-label text-label-sm transition-colors duration-state-change">
+          <button id="btn-start-exploring" type="button" class="mt-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-primary text-on-primary hover:bg-primary-container font-label text-label-sm transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
             <span>Start Exploring</span>
-            <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>
           </button>
         </div>
         <div class="flex items-center gap-2 px-1 text-[11px] text-outline">
-          <span class="w-2 h-2 rounded-full bg-success"></span>
+          <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
           <span>AgentHQ v1.0</span>
         </div>
       </div>
     </aside>
 
     <!-- Main Hero Canvas -->
-    <div class="flex-1 relative overflow-y-auto flex flex-col" style="background: radial-gradient(circle at 85% 15%, rgba(170,241,218,0.42) 0%, rgba(243,255,249,0.85) 38%, #F8F9FF 72%);">
+    <div id="main-content" class="flex-1 relative overflow-y-auto flex flex-col" style="background: radial-gradient(circle at 85% 15%, rgba(170,241,218,0.42) 0%, rgba(243,255,249,0.85) 38%, #F8F9FF 72%);">
       <!-- Top Utility Bar -->
       <div class="w-full max-w-[1120px] mx-auto px-6 py-4 flex items-center justify-between md:justify-end gap-2">
         <div class="flex md:hidden items-center gap-2">
-          <div class="w-8 h-8 rounded bg-primary-95 border border-primary-90 flex items-center justify-center">
+          <div class="w-8 h-8 rounded bg-primary-95 border border-primary-90 flex items-center justify-center" aria-hidden="true">
             <span class="font-headline text-headline-sm text-primary">A</span>
           </div>
-          <span class="font-headline text-headline-sm text-on-surface">AgentHQ</span>
+          <span class="font-headline text-headline-sm text-on-surface" translate="no">AgentHQ</span>
         </div>
         <div class="flex items-center gap-2">
-          <button id="btn-landing-models" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-lowest text-on-surface border border-outline-variant hover:bg-surface-container-low font-label text-label-sm shadow-sm transition-colors duration-state-change">
-            <span class="material-symbols-outlined text-[16px] text-on-surface-variant">tune</span>
+          <button id="btn-landing-models" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-lowest text-on-surface border border-outline-variant hover:bg-surface-container-low font-label text-label-sm shadow-sm transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">tune</span>
             <span>Models</span>
           </button>
-          <button id="btn-open-workspace" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-primary text-on-primary hover:bg-primary-container font-label text-label-sm shadow-sm transition-colors duration-state-change">
+          <button id="btn-open-workspace" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-primary text-on-primary hover:bg-primary-container font-label text-label-sm shadow-sm transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
             <span>Open Workbench</span>
-            <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>
           </button>
         </div>
       </div>
 
       <!-- Center Content -->
-      <div class="flex-1 w-full max-w-[820px] mx-auto px-6 pt-8 pb-16 flex flex-col items-center justify-center gap-6">
+      <main class="flex-1 w-full max-w-[820px] mx-auto px-6 pt-8 pb-16 flex flex-col items-center justify-center gap-6">
         <!-- Welcome Title -->
-        <div class="text-center flex flex-col gap-2">
+        <div id="landing-hero-header" class="text-center flex flex-col gap-2">
           <p class="font-headline text-headline-lg text-outline/80">Welcome to</p>
-          <h1 class="font-headline text-[42px] sm:text-[52px] leading-[1.08] tracking-[-0.03em] font-extrabold text-on-surface">
+          <h1 class="font-headline text-[42px] sm:text-[52px] leading-[1.08] tracking-[-0.03em] font-extrabold text-on-surface" translate="no">
             Agent<span class="text-success">HQ</span>
           </h1>
           <p class="font-body text-body-lg text-on-surface-variant mt-1">
-            Build, run and deploy your ideas with the power of AI.
+            Build, run, and deploy your ideas with a 4-AI engineering team.
           </p>
         </div>
 
         <!-- Prompt Composer Box -->
-        <form id="landing-composer-form" class="w-full bg-surface-container-lowest border border-outline-variant/80 rounded-xl shadow-[0_8px_30px_rgba(11,28,48,0.06)] p-4 flex flex-col gap-3">
+        <form id="landing-composer-form" class="w-full bg-surface-container-lowest border border-outline-variant/80 rounded-xl shadow-[0_8px_30px_rgba(11,28,48,0.06)] p-4 flex flex-col gap-3 focus-within:border-primary/60 transition-colors duration-state-change">
           <div class="flex items-start gap-2.5">
             <span class="material-symbols-outlined text-[20px] text-primary mt-1 shrink-0" aria-hidden="true">auto_awesome</span>
+            <label for="landing-prompt-input" class="sr-only">Describe what you want to build</label>
             <textarea
               id="landing-prompt-input"
+              name="goal"
               rows="3"
-              placeholder="Describe your idea..."
+              autocomplete="off"
+              placeholder="Describe your idea…"
               class="w-full border-0 bg-transparent p-0 text-body-lg text-on-surface placeholder:text-outline focus:ring-0 resize-none"
             ></textarea>
           </div>
 
           <div id="landing-constraints-wrap" hidden class="border-t border-outline-variant/50 pt-2.5">
+            <label for="landing-constraints-input" class="sr-only">Optional engineering constraints</label>
             <input
               id="landing-constraints-input"
+              name="constraints"
               type="text"
-              placeholder="Optional engineering constraints (e.g., clean monochrome UI, strict validation)"
+              autocomplete="off"
+              placeholder="Optional constraints (e.g. clean monochrome UI, strict validation)…"
               class="w-full border border-outline-variant/70 rounded bg-surface px-3 py-1.5 text-body-sm text-on-surface placeholder:text-outline focus:border-primary focus:ring-1 focus:ring-primary"
             />
           </div>
 
           <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
             <div class="flex items-center gap-2">
-              <button id="btn-toggle-landing-constraints" type="button" title="Add engineering constraints" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface text-body-sm transition-colors duration-state-change">
-                <span class="material-symbols-outlined text-[18px]">attach_file</span>
+              <button id="btn-toggle-landing-constraints" type="button" aria-expanded="false" aria-controls="landing-constraints-wrap" title="Add engineering constraints" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface text-body-sm transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">attach_file</span>
                 <span class="font-label text-label-sm hidden sm:inline">Constraints</span>
               </button>
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded hover:bg-surface-container-low cursor-pointer select-none" title="Build directly in 1 fast Coder pass">
+                <input id="landing-fastmode-checkbox" type="checkbox" class="w-3.5 h-3.5 rounded-sm border-outline-variant text-primary focus:ring-primary" />
+                <span class="font-label text-label-sm text-on-surface-variant">Fast Mode (1-Step)</span>
+              </label>
               <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded hover:bg-surface-container-low cursor-pointer select-none">
-                <input id="landing-autofix-checkbox" type="checkbox" checked class="w-3.5 h-3.5 rounded-sm border-outline-variant text-primary focus:ring-primary" />
+                <input id="landing-autofix-checkbox" type="checkbox" class="w-3.5 h-3.5 rounded-sm border-outline-variant text-primary focus:ring-primary" />
                 <span class="font-label text-label-sm text-on-surface-variant">QA Auto-Fix</span>
               </label>
             </div>
 
             <div class="flex items-center gap-2">
-              <button id="btn-landing-agent-pill" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/80 text-on-surface hover:border-primary transition-colors duration-state-change">
+              <button id="btn-landing-agent-pill" type="button" title="Configure AI provider and models" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/80 text-on-surface hover:border-primary transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                 <span class="font-label text-label-sm">4-AI Team</span>
-                <span class="px-1.5 py-0.5 rounded bg-primary-95 text-primary font-label text-[10px]">LIVE</span>
+                <span id="landing-agent-badge" class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-label text-[10px]">SIMULATOR</span>
               </button>
-              <button id="btn-landing-submit" type="submit" title="Build application" class="w-9 h-9 rounded-full bg-primary text-on-primary hover:bg-primary-container flex items-center justify-center shadow-sm transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
-                <span class="material-symbols-outlined text-[20px]">arrow_upward</span>
+              <button id="btn-landing-submit" type="submit" aria-label="Build application" title="Build application (Enter)" class="w-9 h-9 rounded-full bg-primary text-on-primary hover:bg-primary-container flex items-center justify-center shadow-sm transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_upward</span>
               </button>
             </div>
           </div>
         </form>
 
         <!-- Primary Action Pills -->
-        <div class="flex flex-wrap items-center justify-center gap-3">
-          <button id="btn-create-new-project" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface hover:border-primary hover:bg-primary-99 font-label text-label-md shadow-sm transition-colors duration-state-change">
-            <span class="material-symbols-outlined text-[18px] text-primary">auto_awesome</span>
+        <div id="landing-action-pills" class="flex flex-wrap items-center justify-center gap-3">
+          <button id="btn-create-new-project" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface hover:border-primary hover:bg-primary-99 font-label text-label-md shadow-sm transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">auto_awesome</span>
             <span>Create New Project</span>
           </button>
-          <button id="btn-open-existing-project" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface hover:border-primary hover:bg-primary-99 font-label text-label-md shadow-sm transition-colors duration-state-change">
-            <span class="material-symbols-outlined text-[18px] text-on-surface-variant">folder_open</span>
+          <button id="btn-open-existing-project" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface hover:border-primary hover:bg-primary-99 font-label text-label-md shadow-sm transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">folder_open</span>
             <span>Open Existing Project</span>
           </button>
         </div>
@@ -269,71 +278,67 @@
         <section class="w-full mt-2 flex flex-col gap-4">
           <div class="border-l-2 border-success pl-3">
             <h2 class="font-headline text-headline-sm text-on-surface">Your Creative Workspace Awaits</h2>
-            <p class="font-body text-body-sm text-on-surface-variant">Explore existing projects, use templates, or start building from scratch.</p>
+            <p class="font-body text-body-sm text-on-surface-variant">Describe any application above to build it directly, or open a saved project below.</p>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div id="landing-workspace-cards" class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <!-- Card: My Projects -->
-            <button id="card-my-projects" type="button" class="text-left bg-surface-container-lowest border border-outline-variant/80 rounded-xl p-4 flex items-center justify-between gap-3 hover:border-primary shadow-sm transition-all duration-state-change">
-              <div class="flex items-start gap-3">
-                <div class="w-10 h-10 rounded-lg bg-success-container text-success flex items-center justify-center shrink-0">
+            <button id="card-my-projects" type="button" class="workspace-card text-left bg-surface-container-lowest border border-outline-variant/80 rounded-xl p-4 flex items-center justify-between gap-3 hover:border-primary shadow-sm transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <div class="flex items-start gap-3 flex-1 min-w-0">
+                <div class="w-10 h-10 rounded-lg bg-success-container text-success flex items-center justify-center shrink-0" aria-hidden="true">
                   <span class="material-symbols-outlined text-[20px]">folder</span>
                 </div>
-                <div>
+                <div class="min-w-0">
                   <div class="font-label text-label-lg text-on-surface">My Projects</div>
-                  <div class="font-body text-body-sm text-on-surface-variant mt-0.5">Manage and continue your existing projects.</div>
+                  <div class="font-body text-body-sm text-on-surface-variant mt-0.5">Reopen and inspect your built applications.</div>
                 </div>
               </div>
-              <span class="material-symbols-outlined text-[18px] text-outline shrink-0">arrow_forward</span>
+              <span data-card-arrow class="material-symbols-outlined text-[18px] text-outline shrink-0" aria-hidden="true">arrow_forward</span>
             </button>
 
-            <!-- Card: Templates -->
-            <button id="card-templates" type="button" class="text-left bg-surface-container-lowest border border-outline-variant/80 rounded-xl p-4 flex items-center justify-between gap-3 hover:border-primary shadow-sm transition-all duration-state-change">
-              <div class="flex items-start gap-3">
-                <div class="w-10 h-10 rounded-lg bg-surface-container text-primary flex items-center justify-center shrink-0">
-                  <span class="material-symbols-outlined text-[20px]">grid_view</span>
+            <!-- Card: Connect Real AI -->
+            <button id="card-ai-models" type="button" class="workspace-card text-left bg-surface-container-lowest border border-outline-variant/80 rounded-xl p-4 flex items-center justify-between gap-3 hover:border-primary shadow-sm transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <div class="flex items-start gap-3 flex-1 min-w-0">
+                <div class="w-10 h-10 rounded-lg bg-surface-container text-primary flex items-center justify-center shrink-0" aria-hidden="true">
+                  <span class="material-symbols-outlined text-[20px]">tune</span>
                 </div>
-                <div>
-                  <div class="font-label text-label-lg text-on-surface">Templates</div>
-                  <div class="font-body text-body-sm text-on-surface-variant mt-0.5">Start faster with pre-built templates.</div>
+                <div class="min-w-0">
+                  <div class="font-label text-label-lg text-on-surface">AI Models</div>
+                  <div class="font-body text-body-sm text-on-surface-variant mt-0.5">Connect Gemini, OpenAI, Claude, or Ollama.</div>
                 </div>
               </div>
-              <span class="material-symbols-outlined text-[18px] text-outline shrink-0">arrow_forward</span>
+              <span data-card-arrow class="material-symbols-outlined text-[18px] text-outline shrink-0" aria-hidden="true">arrow_forward</span>
             </button>
 
-            <!-- Card: Explore -->
-            <button id="card-explore" type="button" class="text-left bg-surface-container-lowest border border-outline-variant/80 rounded-xl p-4 flex items-center justify-between gap-3 hover:border-primary shadow-sm transition-all duration-state-change">
-              <div class="flex items-start gap-3">
-                <div class="w-10 h-10 rounded-lg bg-primary-95 text-primary flex items-center justify-center shrink-0">
-                  <span class="material-symbols-outlined text-[20px]">explore</span>
+            <!-- Card: Workbench -->
+            <button id="card-workbench" type="button" class="workspace-card text-left bg-surface-container-lowest border border-outline-variant/80 rounded-xl p-4 flex items-center justify-between gap-3 hover:border-primary shadow-sm transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <div class="flex items-start gap-3 flex-1 min-w-0">
+                <div class="w-10 h-10 rounded-lg bg-primary-95 text-primary flex items-center justify-center shrink-0" aria-hidden="true">
+                  <span class="material-symbols-outlined text-[20px]">terminal</span>
                 </div>
-                <div>
-                  <div class="font-label text-label-lg text-on-surface">Explore</div>
-                  <div class="font-body text-body-sm text-on-surface-variant mt-0.5">Discover new ideas and capabilities.</div>
+                <div class="min-w-0">
+                  <div class="font-label text-label-lg text-on-surface">Workbench</div>
+                  <div class="font-body text-body-sm text-on-surface-variant mt-0.5">Live preview, code explorer, QA, and review.</div>
                 </div>
               </div>
-              <span class="material-symbols-outlined text-[18px] text-outline shrink-0">arrow_forward</span>
+              <span data-card-arrow class="material-symbols-outlined text-[18px] text-outline shrink-0" aria-hidden="true">arrow_forward</span>
             </button>
           </div>
 
-          <!-- Dynamic Picker Panel (Existing Projects / Templates / Explore) -->
+          <!-- Recent Projects Panel -->
           <div id="landing-drawer-panel" class="w-full bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm flex flex-col gap-3">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
               <div class="flex items-center gap-2">
                 <h3 id="landing-drawer-title" class="font-headline text-headline-sm text-on-surface">Recent Projects</h3>
-                <span id="landing-drawer-count" class="px-2 py-0.5 rounded-full bg-primary-95 text-primary font-mono text-[11px]">0</span>
-              </div>
-              <div class="flex items-center gap-2">
-                <button id="btn-drawer-projects" type="button" class="px-2.5 py-1 rounded text-label-sm font-label bg-primary-95 text-primary">Saved Projects</button>
-                <button id="btn-drawer-templates" type="button" class="px-2.5 py-1 rounded text-label-sm font-label text-on-surface-variant hover:bg-surface-container-low">Templates</button>
+                <span id="landing-drawer-count" class="px-2 py-0.5 rounded-full bg-primary-95 text-primary font-mono text-[11px] tabular-nums">0</span>
               </div>
             </div>
             <div id="landing-drawer-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div class="text-body-sm text-on-surface-variant py-2">Loading projects...</div>
+              <div class="text-body-sm text-on-surface-variant py-2">Loading projects…</div>
             </div>
           </div>
         </section>
-      </div>
+      </main>
     </div>
   </div>
 
@@ -341,22 +346,22 @@
   <!-- SCREEN 2: WORKBENCH / BUILDER & LIVE PREVIEW                        -->
   <!-- =================================================================== -->
   <div id="workspace-view" hidden class="min-h-screen flex flex-col">
-    <!-- Top Application Header -->
-    <header class="bg-surface-container-lowest border-b border-outline-variant px-page-margin py-gutter-md sticky top-0 z-30">
+    <!-- Top Application Header (Apple Translucent Chrome) -->
+    <header class="apple-chrome-header border-b border-outline-variant/80 px-page-margin py-gutter-md sticky top-0 z-30">
       <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-gutter-lg">
         <!-- Brand & Back to Home -->
-        <div class="flex items-center gap-gutter-md">
-          <button id="btn-back-home" type="button" title="Back to Home" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-surface-container-low text-on-surface-variant hover:text-primary hover:bg-primary-99 border border-outline-variant/70 transition-colors duration-state-change">
-            <span class="material-symbols-outlined text-[17px]">arrow_back</span>
+        <div class="flex items-center gap-gutter-md min-w-0">
+          <button id="btn-back-home" type="button" title="Back to Home" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-surface-container-low text-on-surface-variant hover:text-primary hover:bg-primary-99 border border-outline-variant/70 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shrink-0">
+            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">arrow_back</span>
             <span class="font-label text-label-sm">Home</span>
           </button>
-          <div class="w-9 h-9 rounded bg-primary-95 border border-primary-90 flex items-center justify-center shrink-0">
+          <div class="w-9 h-9 rounded bg-primary-95 border border-primary-90 flex items-center justify-center shrink-0" aria-hidden="true">
             <span data-design-text-token="headline-md" class="font-headline text-headline-md text-primary">A</span>
           </div>
-          <div class="flex flex-wrap items-baseline gap-gutter-md">
-            <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">AgentHQ</h1>
+          <div class="flex flex-wrap items-baseline gap-gutter-md min-w-0">
+            <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface" translate="no">AgentHQ</h1>
             <span class="hidden sm:inline-block h-4 w-px bg-outline-variant self-center" aria-hidden="true"></span>
-            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Build, review and ship with multi-AI collaboration</p>
+            <p id="workbench-active-project" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant truncate max-w-[320px]">Workbench · New project</p>
           </div>
         </div>
 
@@ -388,7 +393,7 @@
         <!-- Step 1: Researcher -->
         <button type="button" data-agent-step="1" data-role="researcher" class="agent-card text-left bg-surface-container-lowest border border-outline-variant rounded-md px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md hover:border-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
           <div class="flex items-center gap-gutter-md min-w-0">
-            <span data-step-badge="1" class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary text-on-primary shrink-0 transition-all duration-state-change">
+            <span data-step-badge="1" class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary text-on-primary shrink-0 transition-colors duration-state-change">
               <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">1</span>
             </span>
             <div class="min-w-0">
@@ -405,7 +410,7 @@
         <!-- Step 2: Coder -->
         <button type="button" data-agent-step="2" data-role="coder" class="agent-card text-left bg-surface-container-lowest border border-outline-variant rounded-md px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md hover:border-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
           <div class="flex items-center gap-gutter-md min-w-0">
-            <span data-step-badge="2" class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary text-on-primary shrink-0 transition-all duration-state-change">
+            <span data-step-badge="2" class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary text-on-primary shrink-0 transition-colors duration-state-change">
               <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">2</span>
             </span>
             <div class="min-w-0">
@@ -422,7 +427,7 @@
         <!-- Step 3: QA Engineer -->
         <button type="button" data-agent-step="3" data-role="qa" class="agent-card text-left bg-surface-container-lowest border border-outline-variant rounded-md px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md hover:border-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
           <div class="flex items-center gap-gutter-md min-w-0">
-            <span data-step-badge="3" class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary text-on-primary shrink-0 transition-all duration-state-change">
+            <span data-step-badge="3" class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary text-on-primary shrink-0 transition-colors duration-state-change">
               <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">3</span>
             </span>
             <div class="min-w-0">
@@ -439,7 +444,7 @@
         <!-- Step 4: Project Reviewer -->
         <button type="button" data-agent-step="4" data-role="reviewer" class="agent-card text-left bg-surface-container-lowest border border-outline-variant rounded-md px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md hover:border-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
           <div class="flex items-center gap-gutter-md min-w-0">
-            <span data-step-badge="4" class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary text-on-primary shrink-0 transition-all duration-state-change">
+            <span data-step-badge="4" class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary text-on-primary shrink-0 transition-colors duration-state-change">
               <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">4</span>
             </span>
             <div class="min-w-0">
@@ -465,7 +470,7 @@
                 <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">description</span>
                 <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Project Setup</h2>
               </div>
-              <button id="toggle-setup-btn" type="button" aria-expanded="true" aria-controls="project-setup-body" aria-label="Toggle Project Setup" class="inline-flex items-center justify-center w-7 h-7 rounded text-on-surface-variant hover:bg-surface-container-low transition-colors duration-state-change">
+              <button id="toggle-setup-btn" type="button" aria-expanded="true" aria-controls="project-setup-body" aria-label="Toggle Project Setup" class="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-variant hover:bg-surface-container-low transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                 <span id="toggle-setup-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">expand_less</span>
               </button>
             </header>
@@ -473,25 +478,32 @@
             <form id="project-setup-body" class="flex flex-col gap-gutter-lg">
               <label class="flex flex-col gap-gutter-sm">
                 <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">What do you want to build?</span>
-                <textarea id="prompt-input" rows="4" placeholder="Describe your idea..." class="w-full rounded border border-outline-variant bg-surface-container-lowest px-gutter-md py-gutter-sm text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary resize-y"></textarea>
+                <textarea id="prompt-input" name="goal" rows="4" autocomplete="off" placeholder="Describe your idea…" class="w-full rounded border border-outline-variant bg-surface-container-lowest px-gutter-md py-gutter-sm text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary resize-y"></textarea>
+                <span class="font-body text-[11px] text-outline">Tip: Press Ctrl+Enter (⌘+Enter) to build</span>
               </label>
 
               <label class="flex flex-col gap-gutter-sm">
                 <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Any constraints? (optional)</span>
-                <input id="constraints-input" type="text" placeholder="e.g. Keep it simple..." class="w-full rounded border border-outline-variant bg-surface-container-lowest px-gutter-md py-gutter-sm text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary" />
+                <input id="constraints-input" name="constraints" type="text" autocomplete="off" placeholder="e.g. Keep it simple…" class="w-full rounded border border-outline-variant bg-surface-container-lowest px-gutter-md py-gutter-sm text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary" />
               </label>
 
-              <label class="flex items-center gap-gutter-sm cursor-pointer select-none">
-                <input id="autofix-checkbox" type="checkbox" checked class="w-4 h-4 rounded-sm border-outline-variant text-primary focus:ring-primary" />
-                <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">QA to Coder auto-fix loop</span>
-              </label>
+              <div class="flex flex-col gap-2">
+                <label class="flex items-center gap-gutter-sm cursor-pointer select-none">
+                  <input id="fastmode-checkbox" type="checkbox" class="w-4 h-4 rounded-sm border-outline-variant text-primary focus:ring-primary" />
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Fast Mode (1-Step Direct Build)</span>
+                </label>
+                <label class="flex items-center gap-gutter-sm cursor-pointer select-none">
+                  <input id="autofix-checkbox" type="checkbox" class="w-4 h-4 rounded-sm border-outline-variant text-primary focus:ring-primary" />
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">QA to Coder auto-fix loop</span>
+                </label>
+              </div>
 
               <div class="flex items-center gap-gutter-sm">
-                <button id="btn-build-app" type="submit" class="flex-1 inline-flex items-center justify-center gap-gutter-sm px-4 py-2.5 rounded bg-primary text-on-primary hover:bg-primary-container disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.99] transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                <button id="btn-build-app" type="submit" class="flex-1 inline-flex items-center justify-center gap-gutter-sm px-4 py-2.5 rounded bg-primary text-on-primary hover:bg-primary-container disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
                   <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">play_arrow</span>
                   <span id="btn-build-label" data-design-text-token="label-lg" class="font-label text-label-lg">Build my application</span>
                 </button>
-                <button id="btn-stop-run" type="button" hidden class="inline-flex items-center justify-center px-3 py-2.5 rounded bg-error-container text-on-error-container hover:opacity-90 transition-opacity duration-state-change font-label text-label-md">
+                <button id="btn-stop-run" type="button" hidden class="inline-flex items-center justify-center px-3 py-2.5 rounded bg-error-container text-on-error-container hover:opacity-90 transition-opacity duration-state-change font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error">
                   Stop
                 </button>
               </div>
@@ -506,14 +518,14 @@
                 <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">deployed_code</span>
                 <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Recent Runs</h2>
               </div>
-              <button id="btn-view-all-runs" type="button" class="inline-flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors duration-state-change">
+              <button id="btn-view-all-runs" type="button" class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-on-surface-variant hover:text-primary transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                 <span id="view-all-label" data-design-text-token="label-md" class="font-label text-label-md">View all</span>
                 <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
               </button>
             </header>
 
             <div id="recent-runs-list" class="flex flex-col divide-y divide-outline-variant/50">
-              <div class="py-3 text-body-sm text-on-surface-variant">Loading recent runs...</div>
+              <div class="py-3 text-body-sm text-on-surface-variant">Loading recent runs…</div>
             </div>
           </article>
         </aside>
@@ -521,77 +533,78 @@
         <!-- Right Main Workbench Panel -->
         <section class="bg-surface-container-lowest border border-outline-variant rounded-md shadow-sm flex flex-col min-h-[680px] overflow-hidden">
           <!-- Workbench Tab Bar -->
-          <div role="tablist" aria-label="Workbench views" class="flex items-center gap-gutter-xl px-gutter-xl border-b border-outline-variant overflow-x-auto">
-            <button role="tab" id="tab-preview" data-tab-target="preview" aria-selected="true" aria-controls="panel-preview" tabindex="0" class="workbench-tab inline-flex items-center gap-gutter-sm py-3.5 border-b-2 border-primary text-primary transition-colors duration-state-change shrink-0">
+          <div role="tablist" aria-label="Workbench views" class="tablist-scroller relative flex items-center gap-gutter-xl px-gutter-xl border-b border-outline-variant overflow-x-auto">
+            <button role="tab" id="tab-preview" data-tab-target="preview" aria-selected="true" tabindex="0" class="workbench-tab relative inline-flex items-center gap-gutter-sm py-3.5 border-b-2 border-primary text-primary transition-colors duration-state-change shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
               <span class="material-symbols-outlined text-[18px]" aria-hidden="true">desktop_windows</span>
               <span data-design-text-token="label-md" class="font-label text-label-md">Preview</span>
+              <span id="workbench-tab-indicator" aria-hidden="true" class="hidden pointer-events-none absolute bottom-0 left-0 right-0 h-[2px] bg-primary rounded-full"></span>
             </button>
 
-            <button role="tab" id="tab-collaboration" data-tab-target="collaboration" aria-selected="false" aria-controls="panel-collaboration" tabindex="-1" class="workbench-tab inline-flex items-center gap-gutter-sm py-3.5 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface transition-colors duration-state-change shrink-0">
+            <button role="tab" id="tab-collaboration" data-tab-target="collaboration" aria-selected="false" tabindex="-1" class="workbench-tab relative inline-flex items-center gap-gutter-sm py-3.5 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface transition-colors duration-state-change shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
               <span class="material-symbols-outlined text-[18px]" aria-hidden="true">group</span>
               <span data-design-text-token="label-md" class="font-label text-label-md">Collaboration</span>
             </button>
 
-            <button role="tab" id="tab-code" data-tab-target="code" aria-selected="false" aria-controls="panel-code" tabindex="-1" class="workbench-tab inline-flex items-center gap-gutter-sm py-3.5 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface transition-colors duration-state-change shrink-0">
+            <button role="tab" id="tab-code" data-tab-target="code" aria-selected="false" tabindex="-1" class="workbench-tab relative inline-flex items-center gap-gutter-sm py-3.5 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface transition-colors duration-state-change shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
               <span class="material-symbols-outlined text-[18px]" aria-hidden="true">code</span>
               <span data-design-text-token="label-md" class="font-label text-label-md">Code</span>
-              <span id="file-count-badge" class="hidden font-mono text-[11px] px-1.5 py-0.5 rounded bg-surface-container-low text-on-surface-variant">0</span>
+              <span id="file-count-badge" class="hidden font-mono text-[11px] px-1.5 py-0.5 rounded bg-surface-container-low text-on-surface-variant tabular-nums">0</span>
             </button>
 
-            <button role="tab" id="tab-qa" data-tab-target="qa" aria-selected="false" aria-controls="panel-qa" tabindex="-1" class="workbench-tab inline-flex items-center gap-gutter-sm py-3.5 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface transition-colors duration-state-change shrink-0">
+            <button role="tab" id="tab-qa" data-tab-target="qa" aria-selected="false" tabindex="-1" class="workbench-tab relative inline-flex items-center gap-gutter-sm py-3.5 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface transition-colors duration-state-change shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
               <span class="material-symbols-outlined text-[18px]" aria-hidden="true">build</span>
               <span data-design-text-token="label-md" class="font-label text-label-md">QA &amp; Defects</span>
               <span id="qa-tab-badge" class="hidden font-mono text-[11px] px-1.5 py-0.5 rounded bg-success-container text-on-success-container"></span>
             </button>
 
-            <button role="tab" id="tab-review" data-tab-target="review" aria-selected="false" aria-controls="panel-review" tabindex="-1" class="workbench-tab inline-flex items-center gap-gutter-sm py-3.5 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface transition-colors duration-state-change shrink-0">
+            <button role="tab" id="tab-review" data-tab-target="review" aria-selected="false" tabindex="-1" class="workbench-tab relative inline-flex items-center gap-gutter-sm py-3.5 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface transition-colors duration-state-change shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
               <span class="material-symbols-outlined text-[18px]" aria-hidden="true">bookmark</span>
               <span data-design-text-token="label-md" class="font-label text-label-md">Review</span>
-              <span id="review-tab-badge" class="hidden font-mono text-[11px] px-1.5 py-0.5 rounded bg-primary-95 text-primary"></span>
+              <span id="review-tab-badge" class="hidden font-mono text-[11px] px-1.5 py-0.5 rounded bg-primary-95 text-primary tabular-nums"></span>
             </button>
           </div>
 
           <!-- Panel 1: Preview -->
-          <div role="tabpanel" id="panel-preview" aria-labelledby="tab-preview" tabindex="0" class="flex-1 flex flex-col p-gutter-lg gap-gutter-md">
+          <div role="tabpanel" id="panel-preview" aria-labelledby="tab-preview" tabindex="0" class="flex-1 flex flex-col p-gutter-lg gap-gutter-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
             <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
               <div class="flex items-center gap-1">
-                <button id="btn-nav-back" type="button" aria-label="Back" class="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface disabled:opacity-40 transition-colors duration-state-change">
+                <button id="btn-nav-back" type="button" aria-label="Previous run" class="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface disabled:opacity-40 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                   <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
                 </button>
-                <button id="btn-nav-forward" type="button" aria-label="Forward" class="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface disabled:opacity-40 transition-colors duration-state-change">
+                <button id="btn-nav-forward" type="button" aria-label="Next run" class="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface disabled:opacity-40 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                   <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
                 </button>
-                <button id="btn-nav-refresh" type="button" aria-label="Reload preview" class="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+                <button id="btn-nav-refresh" type="button" aria-label="Reload preview" class="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                   <span class="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</span>
                 </button>
               </div>
 
               <div class="flex-1 min-w-[220px] flex items-center gap-gutter-sm bg-surface-container-low border border-outline-variant/70 rounded px-gutter-md py-1.5">
                 <span class="material-symbols-outlined text-[15px] text-outline" aria-hidden="true">lock</span>
-                <span id="preview-url" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant truncate">http://127.0.0.1:8765/preview/</span>
+                <span id="preview-url" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant truncate" translate="no">http://127.0.0.1:8765/preview/</span>
               </div>
 
               <div class="flex items-center gap-gutter-sm">
-                <div class="inline-flex items-center bg-surface-container-low border border-outline-variant/70 rounded p-0.5">
-                  <button type="button" data-viewport="desktop" class="viewport-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-primary text-on-primary transition-colors duration-state-change">
+                <div role="group" aria-label="Preview viewport" class="inline-flex items-center bg-surface-container-low border border-outline-variant/70 rounded p-0.5">
+                  <button type="button" data-viewport="desktop" aria-pressed="true" class="viewport-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-primary text-on-primary transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     <span class="material-symbols-outlined text-[15px]" aria-hidden="true">desktop_windows</span>
                     <span data-design-text-token="label-sm" class="font-label text-label-sm">Desktop</span>
                   </button>
-                  <button type="button" data-viewport="tablet" class="viewport-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+                  <button type="button" data-viewport="tablet" aria-pressed="false" class="viewport-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-on-surface-variant hover:text-on-surface transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     <span class="material-symbols-outlined text-[15px]" aria-hidden="true">tablet_mac</span>
                     <span data-design-text-token="label-sm" class="font-label text-label-sm">Tablet</span>
                   </button>
-                  <button type="button" data-viewport="mobile" class="viewport-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+                  <button type="button" data-viewport="mobile" aria-pressed="false" class="viewport-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-on-surface-variant hover:text-on-surface transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     <span class="material-symbols-outlined text-[15px]" aria-hidden="true">smartphone</span>
                     <span data-design-text-token="label-sm" class="font-label text-label-sm">Mobile</span>
                   </button>
                 </div>
 
-                <button id="btn-stage-refresh" type="button" aria-label="Refresh sandbox" class="inline-flex items-center justify-center w-8 h-8 rounded border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low transition-colors duration-state-change">
+                <button id="btn-stage-refresh" type="button" aria-label="Refresh sandbox" class="inline-flex items-center justify-center w-8 h-8 rounded border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                   <span class="material-symbols-outlined text-[17px]" aria-hidden="true">refresh</span>
                 </button>
 
-                <button id="btn-open-new-tab" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low disabled:opacity-45 disabled:cursor-not-allowed transition-colors duration-state-change">
+                <button id="btn-open-new-tab" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low disabled:opacity-45 disabled:cursor-not-allowed transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                   <span data-design-text-token="label-sm" class="font-label text-label-sm">Open in new tab</span>
                   <span class="material-symbols-outlined text-[15px]" aria-hidden="true">open_in_new</span>
                 </button>
@@ -604,9 +617,11 @@
 
               <div id="preview-empty-state" class="relative z-10 flex flex-col items-center text-center max-w-md gap-gutter-md">
                 <svg class="w-40 h-28 text-primary" viewBox="0 0 180 124" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                  <line x1="142" y1="18" x2="148" y2="8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></line>
-                  <line x1="154" y1="24" x2="164" y2="16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></line>
-                  <line x1="158" y1="35" x2="169" y2="33" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></line>
+                  <g id="empty-preview-sparks">
+                    <line x1="142" y1="18" x2="148" y2="8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></line>
+                    <line x1="154" y1="24" x2="164" y2="16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></line>
+                    <line x1="158" y1="35" x2="169" y2="33" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></line>
+                  </g>
                   <rect x="16" y="24" width="124" height="84" rx="8" fill="#FFFFFF" stroke="#BFC9C4" stroke-width="2"></rect>
                   <line x1="16" y1="42" x2="140" y2="42" stroke="#BFC9C4" stroke-width="2"></line>
                   <circle cx="28" cy="33" r="3" fill="#004537"></circle>
@@ -616,7 +631,7 @@
                   <rect x="82" y="54" width="48" height="7" rx="3.5" fill="#DBE5DF"></rect>
                   <rect x="82" y="67" width="40" height="7" rx="3.5" fill="#DBE5DF"></rect>
                   <rect x="82" y="80" width="30" height="7" rx="3.5" fill="#DBE5DF"></rect>
-                  <path d="M120 76L146 92L134 95L131 107L120 76Z" fill="#004537" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"></path>
+                  <path id="empty-preview-cursor" d="M120 76L146 92L134 95L131 107L120 76Z" fill="#004537" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"></path>
                 </svg>
 
                 <div class="flex flex-col gap-1.5">
@@ -627,7 +642,7 @@
                 </div>
               </div>
 
-              <iframe id="preview-app-frame" title="Live Application Preview" sandbox="allow-scripts allow-same-origin allow-modals allow-forms" class="hidden relative z-10 w-full h-[540px] bg-surface-container-lowest border border-outline-variant rounded-md shadow-sm transition-all duration-surface-enter"></iframe>
+              <iframe id="preview-app-frame" title="Live Application Preview" sandbox="allow-scripts allow-same-origin allow-modals allow-forms" class="hidden relative z-10 w-full h-[540px] bg-surface-container-lowest border border-outline-variant rounded-md shadow-sm"></iframe>
             </div>
           </div>
 
@@ -652,7 +667,7 @@
               <div id="code-files-bar" class="flex flex-wrap items-center gap-gutter-sm">
                 <span class="text-body-sm text-on-surface-variant">No files generated yet</span>
               </div>
-              <button id="btn-copy-code" type="button" disabled class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low disabled:opacity-45 transition-colors duration-state-change">
+              <button id="btn-copy-code" type="button" disabled class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low disabled:opacity-45 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                 <span class="material-symbols-outlined text-[16px]" aria-hidden="true">content_copy</span>
                 <span id="copy-code-label" data-design-text-token="label-sm" class="font-label text-label-sm">Copy source</span>
               </button>
@@ -691,24 +706,41 @@
     </main>
   </div>
 
-  <!-- AI Models Assignment Modal (Shared by Screen 1 & Screen 2) -->
-  <div id="models-modal" hidden class="fixed inset-0 z-50 bg-on-surface/40 backdrop-blur-[2px] flex items-center justify-center p-gutter-lg">
+  <!-- AI Models Assignment Modal (Shared by Screen 1 & Screen 2) — Native <dialog> per Modern Web Guidance -->
+  <dialog id="models-modal" closedby="any" aria-labelledby="models-modal-title" class="hq-dialog">
     <div class="bg-surface-container-lowest border border-outline-variant rounded-lg shadow-xl w-full max-w-xl max-h-[88vh] flex flex-col overflow-hidden">
       <header class="px-gutter-xl py-gutter-lg border-b border-outline-variant flex items-center justify-between">
         <div>
-          <h3 class="font-headline text-headline-sm text-on-surface">AI Model Assignments</h3>
+          <h1 id="models-modal-title" class="font-headline text-headline-sm text-on-surface">AI Model Assignments</h1>
           <p class="font-body text-body-sm text-on-surface-variant">Assign Simulator, Gemini, OpenAI, Anthropic, or OpenRouter models per role.</p>
         </div>
-        <button id="btn-close-models" type="button" aria-label="Close model configuration" class="w-8 h-8 rounded inline-flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low">
-          <span class="material-symbols-outlined text-[20px]">close</span>
+        <button id="btn-close-models" type="button" autofocus aria-label="Close model configuration" class="w-9 h-9 rounded inline-flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
         </button>
       </header>
-      <div id="role-cards-modal" class="p-gutter-xl overflow-y-auto flex flex-col gap-gutter-md"></div>
+      <div class="p-gutter-xl overflow-y-auto flex flex-col gap-gutter-md">
+        <!-- Quick Apply Provider to All 4 Roles -->
+        <div class="p-gutter-md rounded-md border border-primary-90 bg-primary-99 flex flex-col gap-gutter-sm">
+          <div class="font-label text-label-md text-on-surface">Quick Connect (Apply to All 4 Agents)</div>
+          <div class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-gutter-sm items-end">
+            <label class="flex flex-col gap-1">
+              <span class="font-label text-label-sm text-on-surface-variant">Provider</span>
+              <select id="quick-provider-select" class="appearance-none pr-8 rounded border border-outline-variant bg-surface-container-lowest px-2.5 py-1.5 text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"></select>
+            </label>
+            <label id="quick-apikey-wrap" class="flex flex-col gap-1">
+              <span class="font-label text-label-sm text-on-surface-variant">API Key (session-only)</span>
+              <input id="quick-apikey-input" type="password" autocomplete="off" placeholder="Paste API key…" class="rounded border border-outline-variant bg-surface-container-lowest px-2.5 py-1.5 text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary" />
+            </label>
+            <button id="btn-apply-all-models" type="button" class="px-3 py-1.5 rounded bg-primary text-on-primary font-label text-label-sm hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">Apply to All</button>
+          </div>
+        </div>
+        <div id="role-cards-modal" class="flex flex-col gap-gutter-md"></div>
+      </div>
       <footer class="px-gutter-xl py-gutter-md border-t border-outline-variant bg-surface flex justify-end">
-        <button id="btn-save-models" type="button" class="px-4 py-2 rounded bg-primary text-on-primary font-label text-label-md hover:bg-primary-container">Done</button>
+        <button id="btn-save-models" type="button" class="px-4 py-2 rounded bg-primary text-on-primary font-label text-label-md hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">Done</button>
       </footer>
     </div>
-  </div>
+  </dialog>
 
   <!-- Toast Notification -->
   <div id="studio-toast" role="status" aria-live="polite" class="hidden fixed bottom-6 right-6 z-50 flex items-center gap-gutter-sm px-gutter-lg py-gutter-md rounded-md bg-inverse-surface text-inverse-on-surface shadow-lg">
@@ -716,6 +748,8 @@
     <span id="studio-toast-msg" data-design-text-token="label-md" class="font-label text-label-md">Action completed</span>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/Flip.min.js"></script>
   <script src="/app.js" type="module"></script>
 </body>
 </html>

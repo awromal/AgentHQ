@@ -1,3 +1,22 @@
+import {
+  animateCodeViewerChange,
+  animateCollabElements,
+  animateConstraintsToggle,
+  animateLandingDrawerItems,
+  animateLandingEntrance,
+  animateReviewDossier,
+  animateScreenSwitch,
+  animateTabSwitch,
+  animateViewportSwitch,
+  closeModalAnimated,
+  initMicroInteractions,
+  initTabIndicator,
+  openModalAnimated,
+  setPreviewEmptyAnimation,
+  showToastAnimated,
+  syncStepBadgeAnimation,
+} from "./animations.js";
+
 const ROLE_DEFS = [
   { id: "researcher", step: "1", label: "Researcher", defaultModel: "sim-research-pro" },
   { id: "coder", step: "2", label: "Coder", defaultModel: "sim-coder-sonnet" },
@@ -18,6 +37,8 @@ const state = {
   navHistory: [],
   navIndex: -1,
   landingDrawerMode: "projects",
+  seenCollabIds: new Set(),
+  lastAnimatedReviewKey: null,
 };
 
 const els = {
@@ -30,24 +51,24 @@ const els = {
   landingPromptInput: document.getElementById("landing-prompt-input"),
   landingConstraintsWrap: document.getElementById("landing-constraints-wrap"),
   landingConstraintsInput: document.getElementById("landing-constraints-input"),
+  landingFastmodeCheckbox: document.getElementById("landing-fastmode-checkbox"),
   landingAutofixCheckbox: document.getElementById("landing-autofix-checkbox"),
   btnToggleLandingConstraints: document.getElementById("btn-toggle-landing-constraints"),
   btnLandingModels: document.getElementById("btn-landing-models"),
   btnLandingAgentPill: document.getElementById("btn-landing-agent-pill"),
+  landingAgentBadge: document.getElementById("landing-agent-badge"),
   btnOpenWorkspace: document.getElementById("btn-open-workspace"),
   btnLandingCollapse: document.getElementById("btn-landing-collapse"),
   btnStartExploring: document.getElementById("btn-start-exploring"),
   btnCreateNewProject: document.getElementById("btn-create-new-project"),
   btnOpenExistingProject: document.getElementById("btn-open-existing-project"),
   cardMyProjects: document.getElementById("card-my-projects"),
-  cardTemplates: document.getElementById("card-templates"),
-  cardExplore: document.getElementById("card-explore"),
+  cardAiModels: document.getElementById("card-ai-models"),
+  cardWorkbench: document.getElementById("card-workbench"),
   landingDrawerPanel: document.getElementById("landing-drawer-panel"),
   landingDrawerTitle: document.getElementById("landing-drawer-title"),
   landingDrawerCount: document.getElementById("landing-drawer-count"),
   landingDrawerList: document.getElementById("landing-drawer-list"),
-  btnDrawerProjects: document.getElementById("btn-drawer-projects"),
-  btnDrawerTemplates: document.getElementById("btn-drawer-templates"),
 
   // Screen 2 (Workspace)
   btnBackHome: document.getElementById("btn-back-home"),
@@ -57,12 +78,17 @@ const els = {
   modelsModal: document.getElementById("models-modal"),
   btnCloseModels: document.getElementById("btn-close-models"),
   btnSaveModels: document.getElementById("btn-save-models"),
+  quickProviderSelect: document.getElementById("quick-provider-select"),
+  quickApikeyWrap: document.getElementById("quick-apikey-wrap"),
+  quickApikeyInput: document.getElementById("quick-apikey-input"),
+  btnApplyAllModels: document.getElementById("btn-apply-all-models"),
   roleCardsModal: document.getElementById("role-cards-modal"),
   setupForm: document.getElementById("project-setup-body"),
   toggleSetupBtn: document.getElementById("toggle-setup-btn"),
   toggleSetupIcon: document.getElementById("toggle-setup-icon"),
   promptInput: document.getElementById("prompt-input"),
   constraintsInput: document.getElementById("constraints-input"),
+  fastmodeCheckbox: document.getElementById("fastmode-checkbox"),
   autofixCheckbox: document.getElementById("autofix-checkbox"),
   btnBuildApp: document.getElementById("btn-build-app"),
   btnBuildLabel: document.getElementById("btn-build-label"),
@@ -84,6 +110,7 @@ const els = {
   codeViewer: document.getElementById("code-viewer"),
   btnCopyCode: document.getElementById("btn-copy-code"),
   copyCodeLabel: document.getElementById("copy-code-label"),
+  workbenchActiveProject: document.getElementById("workbench-active-project"),
   fileCountBadge: document.getElementById("file-count-badge"),
   qaTabBadge: document.getElementById("qa-tab-badge"),
   reviewTabBadge: document.getElementById("review-tab-badge"),
@@ -93,12 +120,8 @@ const els = {
   toastMsg: document.getElementById("studio-toast-msg"),
 };
 
-let toastTimer = null;
 function showToast(message) {
-  els.toastMsg.textContent = message;
-  els.toastEl.classList.remove("hidden");
-  if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => els.toastEl.classList.add("hidden"), 2600);
+  showToastAnimated(els.toastEl, els.toastMsg, message);
 }
 
 function showScreen(screen) {
@@ -106,10 +129,19 @@ function showScreen(screen) {
     els.landingView.setAttribute("hidden", "");
     els.workspaceView.removeAttribute("hidden");
     window.scrollTo({ top: 0, behavior: "instant" });
+    document.title = state.activeRun?.goal
+      ? `${state.activeRun.goal.slice(0, 40)} — AgentHQ Workbench`
+      : "AgentHQ Workbench — Multi-AI Collaboration";
+    animateScreenSwitch("workspace", els.workspaceView);
+    const hasFiles = Boolean(state.activeRun?.files?.length);
+    setPreviewEmptyAnimation(!hasFiles);
   } else {
     els.workspaceView.setAttribute("hidden", "");
     els.landingView.removeAttribute("hidden");
     window.scrollTo({ top: 0, behavior: "instant" });
+    document.title = "AgentHQ — Multi-AI Collaboration";
+    setPreviewEmptyAnimation(false);
+    animateScreenSwitch("landing", els.landingView);
   }
 }
 
@@ -270,25 +302,25 @@ function renderRoleCardsModal() {
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
         <label class="flex flex-col gap-1">
           <span class="font-label text-label-sm text-on-surface-variant">Provider</span>
-          <select data-role="${role.id}" data-field="provider" class="rounded border border-outline-variant bg-surface-container-lowest px-2.5 py-1.5 text-body-sm text-on-surface">${providerOptions}</select>
+          <select data-role="${role.id}" data-field="provider" class="appearance-none pr-8 rounded border border-outline-variant bg-surface-container-lowest px-2.5 py-1.5 text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">${providerOptions}</select>
         </label>
         <label class="flex flex-col gap-1">
           <span class="font-label text-label-sm text-on-surface-variant">Model Preset</span>
-          <select data-role="${role.id}" data-field="modelPreset" class="rounded border border-outline-variant bg-surface-container-lowest px-2.5 py-1.5 text-body-sm text-on-surface">${modelOptions}</select>
+          <select data-role="${role.id}" data-field="modelPreset" class="appearance-none pr-8 rounded border border-outline-variant bg-surface-container-lowest px-2.5 py-1.5 text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">${modelOptions}</select>
         </label>
       </div>
       <label class="flex flex-col gap-1">
         <span class="font-label text-label-sm text-on-surface-variant">Model ID</span>
-        <input type="text" data-role="${role.id}" data-field="model" value="${escapeHtml(cfg.model)}" class="rounded border border-outline-variant bg-surface-container-lowest px-2.5 py-1.5 text-mono-sm font-mono text-on-surface" />
+        <input type="text" data-role="${role.id}" data-field="model" autocomplete="off" spellcheck="false" value="${escapeHtml(cfg.model)}" class="rounded border border-outline-variant bg-surface-container-lowest px-2.5 py-1.5 text-mono-sm font-mono text-on-surface focus:border-primary focus:ring-1 focus:ring-primary" />
       </label>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm" ${cfg.provider === "simulated" ? "hidden" : ""}>
         <label class="flex flex-col gap-1">
           <span class="font-label text-label-sm text-on-surface-variant">API Key (session-only)</span>
-          <input type="password" data-role="${role.id}" data-field="api_key" placeholder="Enter API key" value="${escapeHtml(cfg.api_key || getStoredKey(cfg.provider))}" class="rounded border border-outline-variant bg-surface-container-lowest px-2.5 py-1.5 text-body-sm text-on-surface" />
+          <input type="password" data-role="${role.id}" data-field="api_key" autocomplete="off" placeholder="Enter API key…" value="${escapeHtml(cfg.api_key || getStoredKey(cfg.provider))}" class="rounded border border-outline-variant bg-surface-container-lowest px-2.5 py-1.5 text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary" />
         </label>
         <label class="flex flex-col gap-1">
           <span class="font-label text-label-sm text-on-surface-variant">Base URL (optional)</span>
-          <input type="text" data-role="${role.id}" data-field="base_url" placeholder="${escapeHtml(activeProv?.default_base_url || "")}" value="${escapeHtml(cfg.base_url)}" class="rounded border border-outline-variant bg-surface-container-lowest px-2.5 py-1.5 text-mono-sm font-mono text-on-surface" />
+          <input type="text" data-role="${role.id}" data-field="base_url" autocomplete="off" spellcheck="false" placeholder="${escapeHtml(activeProv?.default_base_url || "")}" value="${escapeHtml(cfg.base_url)}" class="rounded border border-outline-variant bg-surface-container-lowest px-2.5 py-1.5 text-mono-sm font-mono text-on-surface focus:border-primary focus:ring-1 focus:ring-primary" />
         </label>
       </div>
     `;
@@ -336,100 +368,98 @@ function syncPipelineMeta() {
     const metaEl = document.getElementById(`meta-${role.id}`);
     if (metaEl) metaEl.textContent = state.roleConfigs[role.id].model;
   }
+  if (els.landingAgentBadge) {
+    const coderCfg = state.roleConfigs.coder || {};
+    const isReal = coderCfg.provider && coderCfg.provider !== "simulated";
+    els.landingAgentBadge.textContent = isReal ? coderCfg.provider.toUpperCase() : "OFFLINE SIM";
+    els.landingAgentBadge.className = isReal
+      ? "px-1.5 py-0.5 rounded bg-primary-95 text-primary font-label text-[10px]"
+      : "px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-label text-[10px]";
+  }
 }
 
-function renderLandingDrawer(mode = state.landingDrawerMode) {
-  state.landingDrawerMode = mode;
-  const isProjects = mode === "projects";
+function renderQuickConnectControls() {
+  if (!els.quickProviderSelect || !state.providers.length) return;
+  const currentProv = state.roleConfigs.coder?.provider || "simulated";
+  els.quickProviderSelect.innerHTML = state.providers
+    .map((p) => {
+      const tag = p.available && p.id !== "simulated" ? " (Ready)" : "";
+      return `<option value="${escapeHtml(p.id)}" ${p.id === currentProv ? "selected" : ""}>${escapeHtml(p.name)}${tag}</option>`;
+    })
+    .join("");
+  const prov = state.providers.find((p) => p.id === els.quickProviderSelect.value);
+  if (els.quickApikeyWrap) {
+    els.quickApikeyWrap.hidden = !prov?.requires_key;
+    if (els.quickApikeyInput && prov?.requires_key) {
+      els.quickApikeyInput.value = getStoredKey(prov.id);
+      els.quickApikeyInput.placeholder = prov.available ? "Using server env key (or override)…" : "Paste API key…";
+    }
+  }
+}
 
-  els.btnDrawerProjects.className = `px-2.5 py-1 rounded text-label-sm font-label ${
-    isProjects ? "bg-primary-95 text-primary" : "text-on-surface-variant hover:bg-surface-container-low"
-  }`;
-  els.btnDrawerTemplates.className = `px-2.5 py-1 rounded text-label-sm font-label ${
-    !isProjects ? "bg-primary-95 text-primary" : "text-on-surface-variant hover:bg-surface-container-low"
-  }`;
+function applyProviderToAllRoles(providerId, apiKey = "") {
+  const prov = state.providers.find((p) => p.id === providerId);
+  if (!prov) return;
+  if (apiKey) setStoredKey(providerId, apiKey);
+  const resolvedKey = apiKey || getStoredKey(providerId);
+  for (const role of ROLE_DEFS) {
+    const defaultModel =
+      providerId === "simulated"
+        ? role.defaultModel
+        : prov.models?.[0]?.id || state.roleConfigs[role.id].model;
+    state.roleConfigs[role.id] = {
+      ...state.roleConfigs[role.id],
+      provider: providerId,
+      model: defaultModel,
+      api_key: resolvedKey,
+      base_url: "",
+    };
+  }
+  renderRoleCardsModal();
+}
 
+function renderLandingDrawer() {
   els.landingDrawerList.innerHTML = "";
+  els.landingDrawerTitle.textContent = "Recent Projects";
+  els.landingDrawerCount.textContent = String(state.runs.length);
 
-  if (isProjects) {
-    els.landingDrawerTitle.textContent = "Recent Projects";
-    els.landingDrawerCount.textContent = String(state.runs.length);
-    if (!state.runs.length) {
-      els.landingDrawerList.innerHTML = '<div class="col-span-full text-body-sm text-on-surface-variant py-2">No saved projects yet. Enter a prompt above to build your first app.</div>';
-      return;
-    }
-    for (const r of state.runs.slice(0, 8)) {
-      const verdict = r.qa_verdict || (r.status === "completed" ? "PASS" : r.status.toUpperCase());
-      const badgeCls = verdict === "PASS" ? "bg-success-container text-on-success-container" : "bg-error-container text-on-error-container";
-      const score = r.overall_score != null ? `${r.overall_score}/100` : r.status;
-
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "text-left p-3 rounded-lg border border-outline-variant/80 bg-surface hover:border-primary hover:bg-primary-99 flex items-center justify-between gap-3 transition-colors duration-state-change";
-      btn.innerHTML = `
-        <div class="min-w-0 flex items-center gap-2.5">
-          <span class="px-2 py-0.5 rounded font-label text-label-sm shrink-0 ${badgeCls}">${escapeHtml(verdict)}</span>
-          <span class="font-body text-body-md text-on-surface truncate">${escapeHtml(r.goal)}</span>
-        </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">${escapeHtml(score)}</span>
-          <span class="material-symbols-outlined text-[16px] text-outline">arrow_forward</span>
-        </div>
-      `;
-      btn.addEventListener("click", async () => {
-        showScreen("workspace");
-        await openRun(r.id, true);
-        els.promptInput.value = r.goal;
-        showToast(`Opened "${r.goal.slice(0, 32)}"`);
-      });
-      els.landingDrawerList.appendChild(btn);
-    }
+  if (!state.runs.length) {
+    els.landingDrawerList.innerHTML =
+      '<div class="col-span-full text-body-sm text-on-surface-variant py-2">No saved projects yet. Describe any app above to build it directly.</div>';
     return;
   }
 
-  // Templates mode
-  const extraTemplates = [
-    {
-      title: "Task Manager (Todo App)",
-      prompt: "build a todo app",
-      constraints: "Clean interactive task queue with completion tracking",
-    },
-    {
-      title: "Minimalist Notepad App",
-      prompt: "build notepad with minimal ui",
-      constraints: "Markdown preview, search filter, and word count",
-    },
-    {
-      title: "Precision Calculator App",
-      prompt: "build calculator app",
-      constraints: "Expression history and tabular numeric readout",
-    },
-    ...state.presets,
-  ];
+  for (const r of state.runs.slice(0, 8)) {
+    const verdict = r.qa_verdict || (r.status === "completed" ? "PASS" : r.status.toUpperCase());
+    const badgeCls =
+      verdict === "PASS"
+        ? "bg-success-container text-on-success-container"
+        : "bg-error-container text-on-error-container";
+    const score = r.overall_score != null ? `${r.overall_score}/100` : r.status;
 
-  els.landingDrawerTitle.textContent = "Starter Templates";
-  els.landingDrawerCount.textContent = String(extraTemplates.length);
-
-  for (const tpl of extraTemplates) {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "text-left p-3 rounded-lg border border-outline-variant/80 bg-surface hover:border-primary hover:bg-primary-99 flex items-center justify-between gap-3 transition-colors duration-state-change";
+    btn.className =
+      "text-left p-3 rounded-lg border border-outline-variant/80 bg-surface hover:border-primary hover:bg-primary-99 flex items-center justify-between gap-3 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
     btn.innerHTML = `
-      <div class="min-w-0">
-        <div class="font-label text-label-md text-on-surface truncate">${escapeHtml(tpl.title)}</div>
-        <div class="font-body text-body-sm text-on-surface-variant truncate">${escapeHtml(tpl.prompt)}</div>
+      <div class="min-w-0 flex items-center gap-2.5">
+        <span class="px-2 py-0.5 rounded font-label text-label-sm shrink-0 ${badgeCls}">${escapeHtml(verdict)}</span>
+        <span class="font-body text-body-md text-on-surface truncate">${escapeHtml(r.goal)}</span>
       </div>
-      <span class="material-symbols-outlined text-[17px] text-primary shrink-0">play_arrow</span>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">${escapeHtml(score)}</span>
+        <span class="material-symbols-outlined text-[16px] text-outline" aria-hidden="true">arrow_forward</span>
+      </div>
     `;
-    btn.addEventListener("click", () => {
-      els.landingPromptInput.value = tpl.prompt;
-      els.landingConstraintsInput.value = tpl.constraints || "";
-      els.landingConstraintsWrap.hidden = !tpl.constraints;
-      els.landingPromptInput.focus();
-      showToast(`Loaded template "${tpl.title}"`);
+    btn.addEventListener("click", async () => {
+      showScreen("workspace");
+      await openRun(r.id, true);
+      els.promptInput.value = r.goal;
+      showToast(`Opened “${r.goal.slice(0, 32)}”`);
     });
     els.landingDrawerList.appendChild(btn);
   }
+  animateLandingDrawerItems(els.landingDrawerList);
 }
 
 function updatePipelineStepper(run) {
@@ -459,38 +489,57 @@ function updatePipelineStepper(run) {
       badge.classList.add("bg-primary");
       statusEl.textContent = "";
     }
+    syncStepBadgeAnimation(role.id, badge, status);
   }
 }
 
 function switchTab(target) {
   const tabButtons = document.querySelectorAll(".workbench-tab");
   const tabPanels = document.querySelectorAll('[role="tabpanel"]');
+  const usesFlipIndicator = !document.getElementById("workbench-tab-indicator")?.classList.contains("hidden");
+  let activeTabBtn = null;
+  let activePanelEl = null;
+
   tabButtons.forEach((btn) => {
     const isMatch = btn.dataset.tabTarget === target;
+    if (isMatch) activeTabBtn = btn;
     btn.setAttribute("aria-selected", String(isMatch));
     btn.setAttribute("tabindex", isMatch ? "0" : "-1");
-    btn.classList.toggle("border-primary", isMatch);
+    if (!usesFlipIndicator) {
+      btn.classList.toggle("border-primary", isMatch);
+      btn.classList.toggle("border-transparent", !isMatch);
+    }
     btn.classList.toggle("text-primary", isMatch);
-    btn.classList.toggle("border-transparent", !isMatch);
     btn.classList.toggle("text-on-surface-variant", !isMatch);
   });
   tabPanels.forEach((panel) => {
     const isMatch = panel.id === "panel-" + target;
-    if (isMatch) panel.removeAttribute("hidden");
-    else panel.setAttribute("hidden", "");
+    if (isMatch) {
+      activePanelEl = panel;
+      panel.removeAttribute("hidden");
+      panel.setAttribute("tabindex", "0");
+    } else {
+      panel.setAttribute("hidden", "");
+      panel.removeAttribute("tabindex");
+    }
   });
+  activeTabBtn?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  animateTabSwitch(activeTabBtn, activePanelEl);
 }
 
 function renderPreview(run, forceReload = false) {
   const hasFiles = run?.files && run.files.length > 0;
+  const isWorkspaceOpen = !els.workspaceView.hasAttribute("hidden");
   if (!run || !hasFiles) {
     els.previewEmpty.classList.remove("hidden");
     els.previewFrame.classList.add("hidden");
     els.previewUrl.textContent = `${window.location.origin}/preview/`;
     els.btnOpenNewTab.disabled = true;
+    setPreviewEmptyAnimation(isWorkspaceOpen);
     return;
   }
 
+  setPreviewEmptyAnimation(false);
   els.previewEmpty.classList.add("hidden");
   els.previewFrame.classList.remove("hidden");
   els.btnOpenNewTab.disabled = false;
@@ -506,6 +555,7 @@ function renderPreview(run, forceReload = false) {
 
 function renderCollaboration(run) {
   if (!run || !run.timeline?.length) {
+    state.seenCollabIds.clear();
     els.collabFeed.innerHTML = `
       <div class="p-gutter-lg rounded-md border border-outline-variant bg-surface text-center">
         <p class="font-body text-body-md text-on-surface-variant">Start a build or select a Recent Run to inspect the agent collaboration transcript.</p>
@@ -514,6 +564,7 @@ function renderCollaboration(run) {
   }
 
   els.collabFeed.innerHTML = "";
+  const newlyAdded = [];
   for (const item of run.timeline) {
     const roleInfo = ROLE_DEFS.find((r) => r.id === item.role) || { step: "•", label: item.role };
     const cycleLabel = item.cycle > 1 ? ` · Fix Cycle ${item.cycle}` : "";
@@ -531,30 +582,50 @@ function renderCollaboration(run) {
         </div>
         <span class="font-mono text-mono-sm text-on-surface-variant">${escapeHtml(item.status)}${escapeHtml(durLabel)}</span>
       </div>
-      <div class="md-content">${renderMarkdown(item.output || "_Thinking..._")}</div>
+      <div class="md-content">${renderMarkdown(item.output || "_Thinking…_")}</div>
     `;
     els.collabFeed.appendChild(card);
+    if (!state.seenCollabIds.has(card.id)) {
+      state.seenCollabIds.add(card.id);
+      newlyAdded.push(card);
+    }
 
     if (item.role === "researcher" && item.status === "done") {
       const handoff = document.createElement("div");
+      const hKey = `handoff-res-${item.id}`;
       handoff.className = "self-center px-3 py-1 rounded-full bg-primary-99 border border-primary-90 font-mono text-[11px] text-primary";
       handoff.textContent = "Research Brief handed off → Coder";
       els.collabFeed.appendChild(handoff);
+      if (!state.seenCollabIds.has(hKey)) {
+        state.seenCollabIds.add(hKey);
+        newlyAdded.push(handoff);
+      }
     }
     if (item.role === "qa" && item.status === "done" && run.timeline.some((t) => t.role === "coder" && t.cycle > item.cycle)) {
       const handoff = document.createElement("div");
+      const hKey = `handoff-qa-${item.id}`;
       handoff.className = "self-center px-3 py-1 rounded-full bg-error-container/60 border border-error/25 font-mono text-[11px] text-on-error-container";
       handoff.textContent = `QA flagged Cycle ${item.cycle} defects ↺ Triggered Coder auto-fix`;
       els.collabFeed.appendChild(handoff);
+      if (!state.seenCollabIds.has(hKey)) {
+        state.seenCollabIds.add(hKey);
+        newlyAdded.push(handoff);
+      }
     }
   }
 
   if (run.error) {
     const errBox = document.createElement("div");
+    const errKey = `err-${run.id}`;
     errBox.className = "p-gutter-md rounded-md bg-error-container text-on-error-container font-body text-body-md";
     errBox.textContent = `Pipeline stopped: ${run.error}`;
     els.collabFeed.appendChild(errBox);
+    if (!state.seenCollabIds.has(errKey)) {
+      state.seenCollabIds.add(errKey);
+      newlyAdded.push(errBox);
+    }
   }
+  animateCollabElements(newlyAdded);
 }
 
 function renderCodeExplorer(run) {
@@ -584,7 +655,7 @@ function renderCodeExplorer(run) {
     const isActive = file.path === state.selectedFilePath;
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = `code-file-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded transition-colors duration-state-change ${
+    btn.className = `code-file-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
       isActive ? "bg-primary text-on-primary" : "bg-surface-container-low text-on-surface-variant hover:text-on-surface"
     }`;
     const checkPill = check
@@ -594,6 +665,7 @@ function renderCodeExplorer(run) {
     btn.addEventListener("click", () => {
       state.selectedFilePath = file.path;
       renderCodeExplorer(state.activeRun);
+      animateCodeViewerChange(els.codeViewer);
     });
     els.codeFilesBar.appendChild(btn);
   }
@@ -691,7 +763,7 @@ function renderReviewDossier(run) {
           <span class="font-mono text-mono-sm text-primary tabular-nums">${escapeHtml(cat.score)}/100</span>
         </div>
         <div class="w-full h-1.5 rounded-full bg-surface-container-low overflow-hidden">
-          <div class="h-full bg-primary rounded-full" style="width: ${Math.min(100, Math.max(0, cat.score))}%"></div>
+          <div class="review-score-bar h-full bg-primary rounded-full" style="width: ${Math.min(100, Math.max(0, cat.score))}%"></div>
         </div>
         <div class="text-body-sm text-on-surface-variant md-content">${renderInlineMarkdown(cat.summary)}</div>
       </div>`
@@ -704,13 +776,19 @@ function renderReviewDossier(run) {
         <div class="font-headline text-headline-sm text-on-surface">Release Verdict: ${escapeHtml(review.release_verdict)}</div>
         <div class="font-body text-body-sm text-on-surface-variant">End-to-end review synthesized from Research, Code, and QA results</div>
       </div>
-      <span class="font-headline text-headline-lg text-primary tabular-nums">${escapeHtml(review.overall_score)}/100</span>
+      <span id="review-overall-score" class="font-headline text-headline-lg text-primary tabular-nums">${escapeHtml(review.overall_score)}/100</span>
     </div>
     ${bars}
     <div class="p-gutter-lg rounded-md border border-outline-variant bg-surface-container-lowest md-content">
       ${renderMarkdown(reviewTimeline?.output || "")}
     </div>
   `;
+
+  const reviewKey = `${run.id}:${review.overall_score}:${(review.categories || []).length}`;
+  if (state.lastAnimatedReviewKey !== reviewKey) {
+    state.lastAnimatedReviewKey = reviewKey;
+    animateReviewDossier(els.reviewDossier, review.overall_score);
+  }
 }
 
 function renderAllViews(run) {
@@ -724,9 +802,20 @@ function renderAllViews(run) {
 
   const isRunning = run?.status === "running";
   els.btnBuildApp.disabled = isRunning;
-  els.btnBuildLabel.textContent = isRunning ? "Building..." : "Build my application";
+  els.btnBuildLabel.textContent = isRunning ? "Building…" : "Build my application";
   if (isRunning) els.btnStopRun.removeAttribute("hidden");
   else els.btnStopRun.setAttribute("hidden", "");
+
+  if (els.workbenchActiveProject) {
+    els.workbenchActiveProject.textContent = run?.goal
+      ? `Project · ${run.goal}`
+      : "Workbench · New project";
+  }
+  if (!els.workspaceView.hasAttribute("hidden")) {
+    document.title = run?.goal
+      ? `${run.goal.slice(0, 40)} — AgentHQ Workbench`
+      : "AgentHQ Workbench — Multi-AI Collaboration";
+  }
 
   const hasOutput = Boolean(run && run.timeline && run.timeline.length);
   els.btnExportDossier.disabled = !hasOutput;
@@ -769,7 +858,7 @@ async function loadHistory() {
 
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = `recent-run-item w-full flex items-center justify-between gap-gutter-sm py-2.5 px-2 -mx-2 rounded transition-colors duration-state-change text-left ${
+      btn.className = `recent-run-item w-full flex items-center justify-between gap-gutter-sm py-2.5 px-2 -mx-2 rounded transition-colors duration-state-change text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
         isActive ? "bg-surface-container-low" : "hover:bg-surface-container-low"
       }`;
       btn.innerHTML = `
@@ -783,7 +872,7 @@ async function loadHistory() {
       `;
       btn.addEventListener("click", () => {
         openRun(r.id, true);
-        showToast(`Loaded "${r.goal.slice(0, 32)}"`);
+        showToast(`Loaded “${r.goal.slice(0, 32)}”`);
       });
       els.recentRunsList.appendChild(btn);
     }
@@ -806,6 +895,8 @@ async function openRun(runId, recordHistory = true) {
 
   state.activeRunId = runId;
   state.selectedFilePath = null;
+  state.seenCollabIds.clear();
+  state.lastAnimatedReviewKey = null;
   const { run } = await fetchJson(`/api/runs/${runId}`);
   renderAllViews(run);
   loadHistory();
@@ -860,6 +951,7 @@ function attachStream(runId) {
       renderCodeExplorer(state.activeRun);
       renderPreview(state.activeRun, true);
       els.btnDownloadZip.disabled = !(evt.files && evt.files.length);
+      if (evt.files?.length) showToast("Live Preview ready");
     } else if (evt.type === "qa_updated") {
       state.activeRun.qa = evt.qa;
       renderQaReport(state.activeRun);
@@ -886,7 +978,7 @@ function attachStream(runId) {
   };
 }
 
-async function startPipelineRun(goal, constraints, autoFix) {
+async function startPipelineRun(goal, constraints, autoFix, fastMode = false) {
   els.formError.setAttribute("hidden", "");
   if (!goal) {
     els.formError.textContent = "Please describe what you want to build.";
@@ -898,7 +990,7 @@ async function startPipelineRun(goal, constraints, autoFix) {
   for (const role of ROLE_DEFS) {
     const cfg = state.roleConfigs[role.id];
     const prov = state.providers.find((p) => p.id === cfg.provider);
-    if (prov?.requires_key && !(cfg.api_key || getStoredKey(cfg.provider))) {
+    if (prov?.requires_key && !prov?.available && !(cfg.api_key || getStoredKey(cfg.provider))) {
       els.formError.textContent = `${role.label} uses ${prov.name}, which needs an API key in Models settings.`;
       els.formError.removeAttribute("hidden");
       return;
@@ -916,14 +1008,15 @@ async function startPipelineRun(goal, constraints, autoFix) {
 
   try {
     els.btnBuildApp.disabled = true;
-    els.btnBuildLabel.textContent = "Building...";
+    els.btnBuildLabel.textContent = "Building…";
     const { run_id } = await fetchJson("/api/runs", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         goal,
         constraints,
-        auto_fix: autoFix,
+        fast_mode: fastMode,
+        auto_fix: fastMode ? false : autoFix,
         models: modelsPayload,
       }),
     });
@@ -941,7 +1034,8 @@ async function launchRun(e) {
   await startPipelineRun(
     els.promptInput.value.trim(),
     els.constraintsInput.value.trim(),
-    els.autofixCheckbox.checked
+    els.autofixCheckbox.checked,
+    Boolean(els.fastmodeCheckbox?.checked)
   );
 }
 
@@ -956,15 +1050,17 @@ function setupLandingScreen() {
       return;
     }
     const constraints = els.landingConstraintsInput.value.trim();
-    const autoFix = els.landingAutofixCheckbox.checked;
+    const fastMode = Boolean(els.landingFastmodeCheckbox?.checked);
+    const autoFix = fastMode ? false : els.landingAutofixCheckbox.checked;
 
     els.promptInput.value = goal;
     els.constraintsInput.value = constraints;
+    if (els.fastmodeCheckbox) els.fastmodeCheckbox.checked = fastMode;
     els.autofixCheckbox.checked = autoFix;
 
     showScreen("workspace");
     switchTab("preview");
-    await startPipelineRun(goal, constraints, autoFix);
+    await startPipelineRun(goal, constraints, autoFix, fastMode);
   });
 
   // Enter to submit inside landing textarea (Shift+Enter for newline)
@@ -977,17 +1073,15 @@ function setupLandingScreen() {
 
   els.btnToggleLandingConstraints.addEventListener("click", () => {
     const isHidden = els.landingConstraintsWrap.hasAttribute("hidden");
-    if (isHidden) {
-      els.landingConstraintsWrap.removeAttribute("hidden");
-      els.landingConstraintsInput.focus();
-    } else {
-      els.landingConstraintsWrap.setAttribute("hidden", "");
-    }
+    animateConstraintsToggle(els.landingConstraintsWrap, isHidden);
+    els.btnToggleLandingConstraints.setAttribute("aria-expanded", String(isHidden));
+    if (isHidden) els.landingConstraintsInput.focus();
   });
 
   const openModels = () => {
+    renderQuickConnectControls();
     renderRoleCardsModal();
-    els.modelsModal.removeAttribute("hidden");
+    openModalAnimated(els.modelsModal);
   };
   els.btnLandingModels.addEventListener("click", openModels);
   els.btnLandingAgentPill.addEventListener("click", openModels);
@@ -998,25 +1092,19 @@ function setupLandingScreen() {
 
   els.btnCreateNewProject.addEventListener("click", () => {
     els.landingPromptInput.focus();
-    showToast("Type your app idea and press Enter");
+    showToast("Describe your app and press Enter");
   });
 
   const jumpToProjects = () => {
-    renderLandingDrawer("projects");
-    els.landingDrawerPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  };
-  const jumpToTemplates = () => {
-    renderLandingDrawer("templates");
+    renderLandingDrawer();
     els.landingDrawerPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
   };
 
   els.btnOpenExistingProject.addEventListener("click", jumpToProjects);
   els.cardMyProjects.addEventListener("click", jumpToProjects);
-  els.cardTemplates.addEventListener("click", jumpToTemplates);
-  els.cardExplore.addEventListener("click", jumpToTemplates);
-  els.btnStartExploring.addEventListener("click", jumpToTemplates);
-  els.btnDrawerProjects.addEventListener("click", () => renderLandingDrawer("projects"));
-  els.btnDrawerTemplates.addEventListener("click", () => renderLandingDrawer("templates"));
+  els.cardAiModels.addEventListener("click", openModels);
+  els.cardWorkbench.addEventListener("click", goWorkspace);
+  els.btnStartExploring.addEventListener("click", goWorkspace);
 
   document.querySelectorAll(".landing-nav-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -1025,14 +1113,19 @@ function setupLandingScreen() {
         openModels();
         return;
       }
+      if (target === "workbench") {
+        goWorkspace();
+        return;
+      }
       document.querySelectorAll(".landing-nav-btn").forEach((b) => {
         const active = b === btn;
         b.classList.toggle("bg-primary-95/70", active);
         b.classList.toggle("text-primary", active);
         b.classList.toggle("text-on-surface-variant", !active);
+        if (active) b.setAttribute("aria-current", "page");
+        else b.removeAttribute("aria-current");
       });
       if (target === "projects") jumpToProjects();
-      else if (target === "templates" || target === "explore") jumpToTemplates();
       else window.scrollTo({ top: 0, behavior: "smooth" });
     });
   });
@@ -1040,7 +1133,7 @@ function setupLandingScreen() {
   // Screen 2 back to Screen 1 Home
   els.btnBackHome.addEventListener("click", () => {
     showScreen("landing");
-    renderLandingDrawer("projects");
+    renderLandingDrawer();
   });
 }
 
@@ -1053,9 +1146,23 @@ function setupControls() {
     els.toggleSetupIcon.textContent = expanded ? "expand_more" : "expand_less";
   });
 
-  // Tab Switching
-  document.querySelectorAll(".workbench-tab").forEach((btn) => {
+  // Tab Switching + WAI-ARIA Keyboard Arrow Navigation (Modern Web Guidance)
+  const workbenchTabs = Array.from(document.querySelectorAll(".workbench-tab"));
+  workbenchTabs.forEach((btn, idx) => {
     btn.addEventListener("click", () => switchTab(btn.dataset.tabTarget));
+    btn.addEventListener("keydown", (e) => {
+      let nextIdx = null;
+      if (e.key === "ArrowRight") nextIdx = (idx + 1) % workbenchTabs.length;
+      else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + workbenchTabs.length) % workbenchTabs.length;
+      else if (e.key === "Home") nextIdx = 0;
+      else if (e.key === "End") nextIdx = workbenchTabs.length - 1;
+      if (nextIdx !== null) {
+        e.preventDefault();
+        const nextTab = workbenchTabs[nextIdx];
+        switchTab(nextTab.dataset.tabTarget);
+        nextTab.focus();
+      }
+    });
   });
 
   // Agent cards jump to Collaboration
@@ -1070,14 +1177,17 @@ function setupControls() {
       const vp = btn.dataset.viewport;
       viewportBtns.forEach((b) => {
         const active = b.dataset.viewport === vp;
+        b.setAttribute("aria-pressed", String(active));
         b.classList.toggle("bg-primary", active);
         b.classList.toggle("text-on-primary", active);
         b.classList.toggle("text-on-surface-variant", !active);
       });
-      els.previewFrame.classList.remove("max-w-full", "max-w-[768px]", "max-w-[390px]", "mx-auto");
-      if (vp === "tablet") els.previewFrame.classList.add("max-w-[768px]", "mx-auto");
-      else if (vp === "mobile") els.previewFrame.classList.add("max-w-[390px]", "mx-auto");
-      else els.previewFrame.classList.add("max-w-full");
+      animateViewportSwitch(els.previewFrame, () => {
+        els.previewFrame.classList.remove("max-w-full", "max-w-[768px]", "max-w-[390px]", "mx-auto");
+        if (vp === "tablet") els.previewFrame.classList.add("max-w-[768px]", "mx-auto");
+        else if (vp === "mobile") els.previewFrame.classList.add("max-w-[390px]", "mx-auto");
+        else els.previewFrame.classList.add("max-w-full");
+      });
     });
   });
 
@@ -1106,8 +1216,14 @@ function setupControls() {
     if (state.activeRunId) window.open(`/preview/${state.activeRunId}`, "_blank");
   });
 
-  // Form Submit & Stop
+  // Form Submit, Ctrl/Cmd+Enter shortcut, & Stop
   els.setupForm.addEventListener("submit", launchRun);
+  els.promptInput.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      e.preventDefault();
+      els.setupForm.requestSubmit();
+    }
+  });
   els.btnStopRun.addEventListener("click", async () => {
     if (state.activeRunId) {
       await fetchJson(`/api/runs/${state.activeRunId}/cancel`, { method: "POST" });
@@ -1141,27 +1257,53 @@ function setupControls() {
     setTimeout(() => (els.copyCodeLabel.textContent = "Copy source"), 1400);
   });
 
-  // Models Config Modal
+  // Models Config Modal (Native <dialog> with Safari closedby="any" fallback)
   els.btnModelsConfig.addEventListener("click", () => {
+    renderQuickConnectControls();
     renderRoleCardsModal();
-    els.modelsModal.removeAttribute("hidden");
+    openModalAnimated(els.modelsModal);
   });
-  const closeModels = () => els.modelsModal.setAttribute("hidden", "");
+  els.quickProviderSelect?.addEventListener("change", () => {
+    const prov = state.providers.find((p) => p.id === els.quickProviderSelect.value);
+    if (els.quickApikeyWrap) els.quickApikeyWrap.hidden = !prov?.requires_key;
+    if (els.quickApikeyInput && prov?.requires_key) {
+      els.quickApikeyInput.value = getStoredKey(prov.id);
+      els.quickApikeyInput.placeholder = prov.available ? "Using server env key (or override)…" : "Paste API key…";
+    }
+  });
+  els.btnApplyAllModels?.addEventListener("click", () => {
+    const providerId = els.quickProviderSelect?.value;
+    const key = els.quickApikeyInput?.value.trim() || "";
+    applyProviderToAllRoles(providerId, key);
+    const prov = state.providers.find((p) => p.id === providerId);
+    showToast(`All 4 agents set to ${prov?.name || providerId}`);
+  });
+  const closeModels = () => closeModalAnimated(els.modelsModal);
   els.btnCloseModels.addEventListener("click", closeModels);
   els.btnSaveModels.addEventListener("click", closeModels);
-  els.modelsModal.addEventListener("click", (e) => {
-    if (e.target === els.modelsModal) closeModels();
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !els.modelsModal.hasAttribute("hidden")) closeModels();
-  });
+  if (!("closedBy" in HTMLDialogElement.prototype)) {
+    const isOutsideDialog = (e, dialog) => {
+      const r = dialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    let pressedOutside = false;
+    els.modelsModal.addEventListener("pointerdown", (e) => {
+      pressedOutside = isOutsideDialog(e, els.modelsModal);
+    });
+    els.modelsModal.addEventListener("pointerup", (e) => {
+      if (pressedOutside && isOutsideDialog(e, els.modelsModal)) closeModels();
+    });
+  }
 }
 
 async function bootstrap() {
   initRoleDefaults();
   setupLandingScreen();
   setupControls();
+  initTabIndicator();
+  initMicroInteractions();
   updateNavButtons();
+  animateLandingEntrance();
 
   try {
     const [, provData, presetData] = await Promise.all([
@@ -1171,6 +1313,19 @@ async function bootstrap() {
     ]);
     state.providers = provData.providers || [];
     state.presets = presetData.presets || [];
+
+    // Auto-select a real AI provider if server env key or local Ollama is available
+    const preferredOrder = ["gemini", "openai", "anthropic", "openrouter", "openai_compatible"];
+    const autoProv = preferredOrder.find((id) => state.providers.some((p) => p.id === id && p.available));
+    if (autoProv) {
+      applyProviderToAllRoles(autoProv);
+      if (autoProv === "openai_compatible") {
+        if (els.landingFastmodeCheckbox) els.landingFastmodeCheckbox.checked = true;
+        if (els.fastmodeCheckbox) els.fastmodeCheckbox.checked = true;
+      }
+    }
+
+    renderQuickConnectControls();
     renderRoleCardsModal();
     await loadHistory();
   } catch (err) {

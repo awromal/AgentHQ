@@ -27,6 +27,38 @@ from orchestrator import (
 )
 from providers import ModelConfig, ProviderError, call_model_stream
 from server import STATIC_DIR, create_handler
+from sim_builder import build_prompt_driven_simulation
+
+
+class TestPromptDrivenBuilder(unittest.TestCase):
+    def test_custom_prompts_build_matching_apps_not_presets(self) -> None:
+        prompts = [
+            ("build a pomodoro timer", "Focus Session", "pomodoro"),
+            ("build a snake game", "<canvas id=\"game\"", "snake"),
+            ("build a weather dashboard", "citySelect", "weather"),
+            ("build a recipe organizer", "Recipe", "custom"),
+        ]
+        for goal, expected_ui_token, expected_kind in prompts:
+            coder_out = build_prompt_driven_simulation(
+                role="coder",
+                goal=goal,
+                constraints="",
+                cycle=2,
+                auto_fix=True,
+                builders={
+                    "notepad": lambda c, a: "",
+                    "ecommerce": lambda c, a: "",
+                    "todo": lambda c: "",
+                    "calculator": lambda c: "",
+                },
+            )
+            files = extract_code_files(coder_out)
+            html_file = next(f for f in files if f["path"] == "index.html")
+            core_file = next(f for f in files if f["path"] == "src/core.py")
+            self.assertIn(expected_ui_token, html_file["content"])
+            self.assertIn(f"APP_KIND = {expected_kind!r}", core_file["content"])
+            checks = run_static_python_checks(files)
+            self.assertTrue(all(c["status"] == "PASS" for c in checks))
 
 
 class TestParsersAndChecks(unittest.TestCase):
@@ -196,6 +228,34 @@ class TestOrchestratorAndServer(unittest.TestCase):
         persisted = json.loads((Path(self.tmp.name) / f"{run_id}.json").read_text(encoding="utf-8"))
         for role_cfg in persisted["models"].values():
             self.assertNotIn("api_key", role_cfg)
+
+    def test_fast_mode_runs_single_coder_step(self) -> None:
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{self.port}/api/runs",
+            data=json.dumps({
+                "goal": "build a blog application",
+                "fast_mode": True,
+                "models": {"coder": {"provider": "simulated", "model": "sim-coder-sonnet"}},
+            }).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            self.assertEqual(resp.status, 201)
+            run_id = json.loads(resp.read())["run_id"]
+
+        with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/api/runs/{run_id}/stream", timeout=15) as stream:
+            for raw_line in stream:
+                line = raw_line.decode("utf-8").strip()
+                if line.startswith("data:") and json.loads(line[5:].strip())["type"] in ("run_complete", "run_error"):
+                    break
+
+        _, _, raw = self._get(f"/api/runs/{run_id}")
+        run = json.loads(raw)["run"]
+        self.assertEqual(run["status"], "completed")
+        self.assertEqual(len(run["timeline"]), 1)
+        self.assertEqual(run["timeline"][0]["role"], "coder")
+        self.assertGreaterEqual(len(run["files"]), 1)
 
 
 if __name__ == "__main__":

@@ -86,3 +86,108 @@
   color: #0B1C30;
   font-weight: 600;
 }
+
+/* Compositor hints for actively animated GSAP elements */
+#workbench-tab-indicator,
+#studio-toast,
+.review-score-bar {
+  will-change: transform;
+}
+
+/* Touch & Interaction (Modern Web Guidance / Web Design Guidelines) */
+button,
+a,
+[role="tab"],
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
+/* Apple Design: Optical sizing & balanced headings */
+h1, h2, h3 {
+  font-optical-sizing: auto;
+  text-wrap: balance;
+}
+
+/* Apple Design: Instant tactile press response (pointer-down) */
+button:not(:disabled):active,
+.workspace-card:active,
+.agent-card:active {
+  transform: scale(0.985);
+  transition: transform 100ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled):active,
+  .workspace-card:active,
+  .agent-card:active {
+    transform: none;
+    transition: none;
+  }
+}
+
+/* Apple Design: Translucent floating chrome + reduced-transparency & contrast adaptations */
+.apple-chrome-header {
+  background: rgba(255, 255, 255, 0.82);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .apple-chrome-header {
+    background: #FFFFFF;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .apple-chrome-header {
+    background: #FFFFFF;
+    border-bottom-color: #0B1C30;
+  }
+}
+
+/* Google Modern Web Guidance: Native modal <dialog> scroll containment & backdrop */
+dialog.hq-dialog {
+  margin: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  max-width: min(36rem, calc(100vw - 2rem));
+  width: 100%;
+  overflow: visible;
+}
+
+dialog.hq-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.hq-dialog::backdrop {
+  background: rgba(11, 28, 48, 0.42);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  dialog.hq-dialog::backdrop {
+    background: rgba(11, 28, 48, 0.65);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Tablist scroll fade affordance & clean scrollbar hiding */
+.tablist-scroller {
+  scrollbar-width: none;
+  scroll-snap-type: inline proximity;
+}
+.tablist-scroller::-webkit-scrollbar {
+  display: none;
+}
+.tablist-scroller [role="tab"] {
+  scroll-snap-align: start;
+}

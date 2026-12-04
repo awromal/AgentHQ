@@ -7,6 +7,8 @@ import json
 import mimetypes
 import os
 import queue
+import urllib.error
+import urllib.request
 import zipfile
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -15,6 +17,41 @@ from urllib.parse import parse_qs, urlparse
 
 from orchestrator import PRESET_PROJECTS, RunManager
 from providers import PROVIDER_CATALOG
+
+
+def _get_ollama_models() -> list[dict[str, str]]:
+    """Query local Ollama /api/tags to discover actually installed models."""
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:11434/api/tags", timeout=0.35) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="replace"))
+            models = []
+            for m in data.get("models") or []:
+                name = str(m.get("name") or "").strip()
+                if name:
+                    models.append({"id": name, "label": f"Ollama: {name}"})
+            return models
+    except (OSError, urllib.error.URLError, ValueError, json.JSONDecodeError):
+        return []
+
+
+def _enriched_providers() -> list[dict]:
+    ollama_models = _get_ollama_models()
+    env_keys = {
+        "gemini": bool(os.getenv("GEMINI_API_KEY", "").strip()),
+        "openai": bool(os.getenv("OPENAI_API_KEY", "").strip()),
+        "anthropic": bool(os.getenv("ANTHROPIC_API_KEY", "").strip()),
+        "openrouter": bool(os.getenv("OPENROUTER_API_KEY", "").strip()),
+        "openai_compatible": len(ollama_models) > 0,
+        "simulated": True,
+    }
+    out = []
+    for p in PROVIDER_CATALOG:
+        item = dict(p)
+        if p["id"] == "openai_compatible" and ollama_models:
+            item["models"] = ollama_models
+        item["available"] = env_keys.get(p["id"], False)
+        out.append(item)
+    return out
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -57,7 +94,7 @@ def create_handler(manager: RunManager, static_dir: Path = STATIC_DIR):
                 return
 
             if path == "/api/providers":
-                self._send_json(HTTPStatus.OK, {"providers": PROVIDER_CATALOG})
+                self._send_json(HTTPStatus.OK, {"providers": _enriched_providers()})
                 return
 
             if path == "/api/presets":

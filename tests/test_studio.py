@@ -82,6 +82,19 @@ class TestParsersAndChecks(unittest.TestCase):
         self.assertEqual(checks[0]["status"], "PASS")
         self.assertEqual(checks[1]["status"], "FAIL")
 
+    def test_extract_code_files_handles_unclosed_fence_and_raw_html(self) -> None:
+        truncated = "### File: `index.html`\n```html\n<!DOCTYPE html><html><body><script>const x = 1;"
+        files = extract_code_files(truncated)
+        self.assertEqual(len(files), 1)
+        self.assertEqual(files[0]["path"], "index.html")
+        self.assertIn("</script>", files[0]["content"])
+        self.assertIn("</html>", files[0]["content"])
+
+        raw_html = "Here is the app:\n<!DOCTYPE html><html><body><h1>Hi</h1></body></html>"
+        raw_files = extract_code_files(raw_html)
+        self.assertEqual(len(raw_files), 1)
+        self.assertEqual(raw_files[0]["path"], "index.html")
+
     def test_parse_qa_report_forces_needs_fix_on_ast_failure(self) -> None:
         qa_md = (
             "**Verdict:** PASS\n"
@@ -125,7 +138,7 @@ class TestProviderValidation(unittest.TestCase):
 class TestOrchestratorAndServer(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
-        self.manager = RunManager(Path(self.tmp.name))
+        self.manager = RunManager(Path(self.tmp.name), workspace_root=Path(self.tmp.name) / "projects")
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), create_handler(self.manager, STATIC_DIR))
         self.port = self.server.server_address[1]
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
@@ -256,6 +269,132 @@ class TestOrchestratorAndServer(unittest.TestCase):
         self.assertEqual(len(run["timeline"]), 1)
         self.assertEqual(run["timeline"][0]["role"], "coder")
         self.assertGreaterEqual(len(run["files"]), 1)
+
+    def test_workspace_folder_creation_followup_chat_and_file_sync(self) -> None:
+        # 1. Create an empty workspace folder first
+        create_req = urllib.request.Request(
+            f"http://127.0.0.1:{self.port}/api/projects",
+            data=json.dumps({"name": "my-vscode-app"}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(create_req, timeout=5) as resp:
+            self.assertEqual(resp.status, 201)
+            folder_info = json.loads(resp.read())
+        folder_path = Path(folder_info["folder_path"])
+        self.assertTrue(folder_path.is_dir())
+
+        # 2. Build inside that folder
+        build_req = urllib.request.Request(
+            f"http://127.0.0.1:{self.port}/api/runs",
+            data=json.dumps({
+                "goal": "build a simple todo app",
+                "fast_mode": True,
+                "workspace_name": folder_info["folder_name"],
+                "workspace_path": str(folder_path),
+                "models": {"coder": {"provider": "simulated", "model": "sim-coder-sonnet"}},
+            }).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(build_req, timeout=5) as resp:
+            self.assertEqual(resp.status, 201)
+            run_id = json.loads(resp.read())["run_id"]
+
+        with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/api/runs/{run_id}/stream", timeout=15) as stream:
+            for raw_line in stream:
+                line = raw_line.decode("utf-8").strip()
+                if line.startswith("data:") and json.loads(line[5:].strip())["type"] in ("run_complete", "run_error"):
+                    break
+
+        self.assertTrue((folder_path / "index.html").is_file())
+        self.assertTrue((folder_path / "src" / "core.py").is_file())
+
+        # 3. Follow-up chat edit updates files and syncs to disk
+        chat_req = urllib.request.Request(
+            f"http://127.0.0.1:{self.port}/api/runs/{run_id}/chat",
+            data=json.dumps({
+                "message": "Add dark mode toggle button",
+                "coder": {"provider": "simulated", "model": "sim-coder-sonnet"},
+            }).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(chat_req, timeout=5) as resp:
+            self.assertEqual(resp.status, 202)
+
+        with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/api/runs/{run_id}/stream", timeout=15) as stream:
+            for raw_line in stream:
+                line = raw_line.decode("utf-8").strip()
+                if line.startswith("data:") and json.loads(line[5:].strip())["type"] in ("run_complete", "run_error"):
+                    break
+
+        self.assertIn("Add dark mode toggle button", (folder_path / "index.html").read_text(encoding="utf-8"))
+
+        # 4. Direct IDE file save syncs to disk, and traversal is rejected
+        save_req = urllib.request.Request(
+            f"http://127.0.0.1:{self.port}/api/runs/{run_id}/files",
+            data=json.dumps({"path": "src/notes.py", "content": "NOTE = 'saved'\n"}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(save_req, timeout=5) as resp:
+            self.assertEqual(resp.status, 200)
+        self.assertEqual((folder_path / "src" / "notes.py").read_text(encoding="utf-8"), "NOTE = 'saved'\n")
+
+        bad_req = urllib.request.Request(
+            f"http://127.0.0.1:{self.port}/api/runs/{run_id}/files",
+            data=json.dumps({"path": "../escape.py", "content": "x = 1"}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            urllib.request.urlopen(bad_req, timeout=5)
+        self.assertEqual(ctx.exception.code, 400)
+
+    def test_preview_inlines_and_serves_multifile_css_and_js(self) -> None:
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{self.port}/api/runs",
+            data=json.dumps({
+                "goal": "build a simple todo app",
+                "fast_mode": True,
+                "models": {"coder": {"provider": "simulated", "model": "sim-coder-sonnet"}},
+            }).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            run_id = json.loads(resp.read())["run_id"]
+        with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/api/runs/{run_id}/stream", timeout=15) as stream:
+            for raw_line in stream:
+                line = raw_line.decode("utf-8").strip()
+                if line.startswith("data:") and json.loads(line[5:].strip())["type"] in ("run_complete", "run_error"):
+                    break
+
+        for fpath, content in [
+            ("index.html", "<!DOCTYPE html><html><head><link rel=\"stylesheet\" href=\"styles.css\"></head><body><h1>Shop</h1><script src=\"script.js\"></script></body></html>"),
+            ("styles.css", "body { background: #123456; }"),
+            ("script.js", "console.log('shop-ready');"),
+        ]:
+            save_req = urllib.request.Request(
+                f"http://127.0.0.1:{self.port}/api/runs/{run_id}/files",
+                data=json.dumps({"path": fpath, "content": content}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            urllib.request.urlopen(save_req, timeout=5).close()
+
+        status, _, html_bytes = self._get(f"/preview/{run_id}")
+        self.assertEqual(status, 200)
+        html_text = html_bytes.decode("utf-8")
+        self.assertIn("background: #123456", html_text)
+        self.assertIn("shop-ready", html_text)
+        self.assertNotIn('href="styles.css"', html_text)
+
+        status_css, headers_css, css_bytes = self._get(f"/preview/{run_id}/styles.css")
+        self.assertEqual(status_css, 200)
+        self.assertIn("text/css", headers_css.get("Content-Type", ""))
+        self.assertIn(b"#123456", css_bytes)
 
 
 if __name__ == "__main__":

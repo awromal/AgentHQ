@@ -39,6 +39,11 @@ const state = {
   landingDrawerMode: "projects",
   seenCollabIds: new Set(),
   lastAnimatedReviewKey: null,
+  activeTab: "preview",
+  pendingWorkspaceName: "",
+  pendingWorkspacePath: "",
+  pendingAfterFolderAction: null,
+  codeEditorDirty: false,
 };
 
 const els = {
@@ -84,6 +89,21 @@ const els = {
   btnApplyAllModels: document.getElementById("btn-apply-all-models"),
   roleCardsModal: document.getElementById("role-cards-modal"),
   setupForm: document.getElementById("project-setup-body"),
+  projectSetupCard: document.getElementById("project-setup-card"),
+  projectChatCard: document.getElementById("project-chat-card"),
+  projectChatFeed: document.getElementById("project-chat-feed"),
+  projectChatForm: document.getElementById("project-chat-form"),
+  projectChatInput: document.getElementById("project-chat-input"),
+  btnChatSend: document.getElementById("btn-chat-send"),
+  btnChatStop: document.getElementById("btn-chat-stop"),
+  btnChatSaveFolder: document.getElementById("btn-chat-save-folder"),
+  btnChatNewProject: document.getElementById("btn-chat-new-project"),
+  chatError: document.getElementById("chat-error"),
+  workspaceFolderStatus: document.getElementById("workspace-folder-status"),
+  btnNewProject: document.getElementById("btn-new-project"),
+  btnCreateFolder: document.getElementById("btn-create-folder"),
+  btnCreateFolderLabel: document.getElementById("btn-create-folder-label"),
+  btnCopyFolderPath: document.getElementById("btn-copy-folder-path"),
   toggleSetupBtn: document.getElementById("toggle-setup-btn"),
   toggleSetupIcon: document.getElementById("toggle-setup-icon"),
   promptInput: document.getElementById("prompt-input"),
@@ -108,8 +128,32 @@ const els = {
   collabFeed: document.getElementById("collab-feed"),
   codeFilesBar: document.getElementById("code-files-bar"),
   codeViewer: document.getElementById("code-viewer"),
+  codeWorkspacePath: document.getElementById("code-workspace-path"),
+  btnCodeSaveFolder: document.getElementById("btn-code-save-folder"),
+  btnNewFile: document.getElementById("btn-new-file"),
+  btnSaveFile: document.getElementById("btn-save-file"),
   btnCopyCode: document.getElementById("btn-copy-code"),
   copyCodeLabel: document.getElementById("copy-code-label"),
+  folderModal: document.getElementById("folder-modal"),
+  folderModalForm: document.getElementById("folder-modal-form"),
+  folderNameInput: document.getElementById("folder-name-input"),
+  folderParentInput: document.getElementById("folder-parent-input"),
+  folderModalError: document.getElementById("folder-modal-error"),
+  btnCloseFolderModal: document.getElementById("btn-close-folder-modal"),
+  btnCancelFolderModal: document.getElementById("btn-cancel-folder-modal"),
+  btnSubmitFolderModal: document.getElementById("btn-submit-folder-modal"),
+  newProjectModal: document.getElementById("new-project-modal"),
+  newProjectFileCount: document.getElementById("new-project-file-count"),
+  btnSaveThenNew: document.getElementById("btn-save-then-new"),
+  btnDiscardStartNew: document.getElementById("btn-discard-start-new"),
+  btnCancelNewProject: document.getElementById("btn-cancel-new-project"),
+  btnCloseNewProjectModal: document.getElementById("btn-close-new-project-modal"),
+  newFileModal: document.getElementById("new-file-modal"),
+  newFileForm: document.getElementById("new-file-form"),
+  newFilePathInput: document.getElementById("new-file-path-input"),
+  newFileError: document.getElementById("new-file-error"),
+  btnCloseNewFileModal: document.getElementById("btn-close-new-file-modal"),
+  btnCancelNewFile: document.getElementById("btn-cancel-new-file"),
   workbenchActiveProject: document.getElementById("workbench-active-project"),
   fileCountBadge: document.getElementById("file-count-badge"),
   qaTabBadge: document.getElementById("qa-tab-badge"),
@@ -494,6 +538,7 @@ function updatePipelineStepper(run) {
 }
 
 function switchTab(target) {
+  state.activeTab = target;
   const tabButtons = document.querySelectorAll(".workbench-tab");
   const tabPanels = document.querySelectorAll('[role="tabpanel"]');
   const usesFlipIndicator = !document.getElementById("workbench-tab-indicator")?.classList.contains("hidden");
@@ -630,6 +675,10 @@ function renderCollaboration(run) {
 
 function renderCodeExplorer(run) {
   const files = run?.files || [];
+  state.codeEditorDirty = false;
+  if (els.btnSaveFile) els.btnSaveFile.disabled = true;
+  if (els.btnNewFile) els.btnNewFile.disabled = !run;
+
   if (files.length > 0) {
     els.fileCountBadge.textContent = String(files.length);
     els.fileCountBadge.classList.remove("hidden");
@@ -638,8 +687,9 @@ function renderCodeExplorer(run) {
   }
 
   if (!files.length) {
-    els.codeFilesBar.innerHTML = '<span class="text-body-sm text-on-surface-variant">No files generated yet</span>';
-    els.codeViewer.textContent = "// Select a Recent Run or build a new application to inspect generated source code.";
+    els.codeFilesBar.innerHTML = '<span class="text-body-sm text-on-surface-variant px-1.5 py-2">No files generated yet</span>';
+    els.codeViewer.value = "// Select a Recent Run or build a new application to inspect generated source code.";
+    els.codeViewer.readOnly = true;
     els.btnCopyCode.disabled = true;
     return;
   }
@@ -650,28 +700,51 @@ function renderCodeExplorer(run) {
 
   const staticChecks = run?.qa?.static_checks || [];
   els.codeFilesBar.innerHTML = "";
+
+  // Group files by parent directory for VS Code / Antigravity Explorer hierarchy
+  const groups = new Map();
   for (const file of files) {
-    const check = staticChecks.find((c) => c.file === file.path);
-    const isActive = file.path === state.selectedFilePath;
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = `code-file-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-      isActive ? "bg-primary text-on-primary" : "bg-surface-container-low text-on-surface-variant hover:text-on-surface"
-    }`;
-    const checkPill = check
-      ? `<span class="text-[10px] px-1 rounded ${isActive ? "bg-on-primary/20 text-on-primary" : check.status === "PASS" ? "bg-success-container text-on-success-container" : "bg-error-container text-on-error-container"}">${escapeHtml(check.status)}</span>`
-      : "";
-    btn.innerHTML = `<span class="font-mono text-mono-sm">${escapeHtml(file.path)}</span>${checkPill}`;
-    btn.addEventListener("click", () => {
-      state.selectedFilePath = file.path;
-      renderCodeExplorer(state.activeRun);
-      animateCodeViewerChange(els.codeViewer);
-    });
-    els.codeFilesBar.appendChild(btn);
+    const parts = file.path.split("/");
+    const dir = parts.length > 1 ? parts.slice(0, -1).join("/") : "";
+    if (!groups.has(dir)) groups.set(dir, []);
+    groups.get(dir).push(file);
+  }
+  const sortedDirs = Array.from(groups.keys()).sort((a, b) => (a === "" ? -1 : b === "" ? 1 : a.localeCompare(b)));
+
+  for (const dir of sortedDirs) {
+    if (dir) {
+      const dirHeader = document.createElement("div");
+      dirHeader.className = "flex items-center gap-1.5 px-1.5 pt-2 pb-0.5 text-on-surface-variant font-mono text-[11px] font-semibold";
+      dirHeader.innerHTML = `<span class="material-symbols-outlined text-[14px] text-primary" aria-hidden="true">folder</span><span class="truncate">${escapeHtml(dir)}/</span>`;
+      els.codeFilesBar.appendChild(dirHeader);
+    }
+
+    for (const file of groups.get(dir)) {
+      const check = staticChecks.find((c) => c.file === file.path);
+      const isActive = file.path === state.selectedFilePath;
+      const baseName = file.path.split("/").pop();
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.title = file.path;
+      btn.className = `code-file-btn w-full flex items-center justify-between gap-1.5 ${dir ? "pl-5 pr-2" : "px-2"} py-1.5 rounded text-left transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+        isActive ? "bg-primary text-on-primary" : "text-on-surface hover:bg-surface-container-low"
+      }`;
+      const checkPill = check
+        ? `<span class="text-[10px] px-1 rounded shrink-0 ${isActive ? "bg-on-primary/20 text-on-primary" : check.status === "PASS" ? "bg-success-container text-on-success-container" : "bg-error-container text-on-error-container"}">${escapeHtml(check.status)}</span>`
+        : "";
+      btn.innerHTML = `<span class="flex items-center gap-1.5 min-w-0"><span class="material-symbols-outlined text-[14px] shrink-0" aria-hidden="true">draft</span><span class="font-mono text-mono-sm truncate">${escapeHtml(baseName)}</span></span>${checkPill}`;
+      btn.addEventListener("click", () => {
+        state.selectedFilePath = file.path;
+        renderCodeExplorer(state.activeRun);
+        animateCodeViewerChange(els.codeViewer);
+      });
+      els.codeFilesBar.appendChild(btn);
+    }
   }
 
   const active = files.find((f) => f.path === state.selectedFilePath) || files[0];
-  els.codeViewer.textContent = active.content;
+  els.codeViewer.value = active.content;
+  els.codeViewer.readOnly = false;
   els.btnCopyCode.disabled = false;
 }
 
@@ -791,6 +864,115 @@ function renderReviewDossier(run) {
   }
 }
 
+function syncWorkspaceFolderUi(run) {
+  const wsName = run?.workspace_name || state.pendingWorkspaceName || "";
+  const wsPath = run?.workspace_path || state.pendingWorkspacePath || "";
+
+  if (els.workspaceFolderStatus) {
+    if (wsName) {
+      els.workspaceFolderStatus.textContent = `projects/${wsName}`;
+      els.workspaceFolderStatus.title = wsPath || wsName;
+    } else {
+      els.workspaceFolderStatus.textContent = "No folder linked";
+      els.workspaceFolderStatus.title = "Create a project folder to store generated code on disk";
+    }
+  }
+  if (els.btnCreateFolderLabel) {
+    if (wsPath) els.btnCreateFolderLabel.textContent = "Change / Save Folder";
+    else if (run && (run.files || []).length > 0) els.btnCreateFolderLabel.textContent = "Save to Folder";
+    else els.btnCreateFolderLabel.textContent = "Create Project Folder";
+  }
+  if (els.btnCopyFolderPath) {
+    if (wsPath) els.btnCopyFolderPath.removeAttribute("hidden");
+    else els.btnCopyFolderPath.setAttribute("hidden", "");
+  }
+  if (els.codeWorkspacePath) {
+    els.codeWorkspacePath.textContent = wsPath
+      ? `Folder: ${wsPath}`
+      : "Workspace: in-memory (Create Folder to save on disk)";
+    els.codeWorkspacePath.title = wsPath || "";
+  }
+}
+
+function renderProjectChat(run) {
+  if (!els.projectChatCard || !els.projectSetupCard || !els.projectChatFeed) return;
+
+  if (!run) {
+    els.projectSetupCard.removeAttribute("hidden");
+    els.projectChatCard.setAttribute("hidden", "");
+    return;
+  }
+
+  els.projectSetupCard.setAttribute("hidden", "");
+  els.projectChatCard.removeAttribute("hidden");
+
+  const messages =
+    run.chat && run.chat.length
+      ? run.chat
+      : [
+          { id: "init-user", role: "user", text: run.goal || "Build project" },
+          ...(run.files?.length
+            ? [
+                {
+                  id: "init-ai",
+                  role: "assistant",
+                  text: `Built ${run.files.length} file(s). Ask below to edit or add features.`,
+                  files: run.files.map((f) => f.path),
+                },
+              ]
+            : []),
+        ];
+
+  els.projectChatFeed.innerHTML = "";
+  for (const msg of messages) {
+    const isUser = msg.role === "user";
+    const bubble = document.createElement("div");
+    bubble.className = isUser
+      ? "self-end max-w-[92%] rounded-lg px-3 py-2 bg-primary text-on-primary text-body-sm shadow-xs"
+      : "self-start w-full rounded-lg px-3 py-2.5 bg-surface border border-outline-variant/80 text-on-surface text-body-sm flex flex-col gap-1.5";
+
+    if (isUser) {
+      bubble.innerHTML = `<div class="whitespace-pre-wrap break-words">${escapeHtml(msg.text)}</div>`;
+    } else {
+      const filesHtml =
+        msg.files && msg.files.length
+          ? `<div class="flex flex-wrap gap-1 pt-1">${msg.files
+              .map(
+                (fp) =>
+                  `<button type="button" data-chat-file="${escapeHtml(fp)}" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-primary-99 border border-primary-90 font-mono text-[11px] text-primary hover:bg-primary-95">${escapeHtml(fp)}</button>`
+              )
+              .join("")}</div>`
+          : "";
+      bubble.innerHTML = `<div class="md-content">${renderMarkdown(msg.text)}</div>${filesHtml}`;
+      bubble.querySelectorAll("[data-chat-file]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.selectedFilePath = btn.dataset.chatFile;
+          renderCodeExplorer(state.activeRun);
+          switchTab("code");
+        });
+      });
+    }
+    els.projectChatFeed.appendChild(bubble);
+  }
+
+  if (run.status === "running") {
+    const typing = document.createElement("div");
+    typing.className = "self-start flex items-center gap-2 px-3 py-2 rounded-lg bg-primary-99 border border-primary-90 text-primary text-body-sm";
+    typing.innerHTML = `<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span><span>AI team is building &amp; updating files…</span>`;
+    els.projectChatFeed.appendChild(typing);
+  }
+
+  els.projectChatFeed.scrollTop = els.projectChatFeed.scrollHeight;
+
+  const isRunning = run.status === "running";
+  if (els.btnChatSend) els.btnChatSend.disabled = isRunning;
+  if (els.projectChatInput) els.projectChatInput.disabled = isRunning;
+  if (els.btnChatStop) {
+    if (isRunning) els.btnChatStop.removeAttribute("hidden");
+    else els.btnChatStop.setAttribute("hidden", "");
+  }
+}
+
 function renderAllViews(run) {
   state.activeRun = run;
   updatePipelineStepper(run);
@@ -799,6 +981,8 @@ function renderAllViews(run) {
   renderCodeExplorer(run);
   renderQaReport(run);
   renderReviewDossier(run);
+  renderProjectChat(run);
+  syncWorkspaceFolderUi(run);
 
   const isRunning = run?.status === "running";
   els.btnBuildApp.disabled = isRunning;
@@ -807,8 +991,9 @@ function renderAllViews(run) {
   else els.btnStopRun.setAttribute("hidden", "");
 
   if (els.workbenchActiveProject) {
+    const folderTag = run?.workspace_name ? ` [${run.workspace_name}]` : "";
     els.workbenchActiveProject.textContent = run?.goal
-      ? `Project · ${run.goal}`
+      ? `Project · ${run.goal}${folderTag}`
       : "Workbench · New project";
   }
   if (!els.workspaceView.hasAttribute("hidden")) {
@@ -897,6 +1082,7 @@ async function openRun(runId, recordHistory = true) {
   state.selectedFilePath = null;
   state.seenCollabIds.clear();
   state.lastAnimatedReviewKey = null;
+  els.previewFrame.dataset.loadedRun = "";
   const { run } = await fetchJson(`/api/runs/${runId}`);
   renderAllViews(run);
   loadHistory();
@@ -951,7 +1137,17 @@ function attachStream(runId) {
       renderCodeExplorer(state.activeRun);
       renderPreview(state.activeRun, true);
       els.btnDownloadZip.disabled = !(evt.files && evt.files.length);
-      if (evt.files?.length) showToast("Live Preview ready");
+      if (evt.files?.length) {
+        if (state.activeTab !== "code") switchTab("preview");
+        showToast("Live Preview ready");
+      }
+    } else if (evt.type === "chat_updated") {
+      state.activeRun.chat = evt.chat;
+      renderProjectChat(state.activeRun);
+    } else if (evt.type === "workspace_synced") {
+      if (evt.workspace_name) state.activeRun.workspace_name = evt.workspace_name;
+      if (evt.workspace_path) state.activeRun.workspace_path = evt.workspace_path;
+      syncWorkspaceFolderUi(state.activeRun);
     } else if (evt.type === "qa_updated") {
       state.activeRun.qa = evt.qa;
       renderQaReport(state.activeRun);
@@ -968,8 +1164,16 @@ function attachStream(runId) {
       renderAllViews(latest.run);
       renderPreview(latest.run, true);
       loadHistory();
-      switchTab("preview");
-      showToast(evt.status === "completed" ? "Multi-AI build completed and verified" : "Pipeline finished");
+      if (evt.type === "run_error" && evt.error) {
+        if (els.chatError) {
+          els.chatError.textContent = evt.error;
+          els.chatError.removeAttribute("hidden");
+        }
+        showToast(`Build ${evt.status}: ${evt.error.slice(0, 60)}`);
+      } else {
+        if (state.activeTab !== "code") switchTab("preview");
+        showToast(evt.status === "completed" ? "Build updated & verified" : "Pipeline finished");
+      }
     }
   };
 
@@ -1017,9 +1221,13 @@ async function startPipelineRun(goal, constraints, autoFix, fastMode = false) {
         constraints,
         fast_mode: fastMode,
         auto_fix: fastMode ? false : autoFix,
+        workspace_name: state.pendingWorkspaceName || "",
+        workspace_path: state.pendingWorkspacePath || "",
         models: modelsPayload,
       }),
     });
+    state.pendingWorkspaceName = "";
+    state.pendingWorkspacePath = "";
     await openRun(run_id, true);
   } catch (err) {
     els.btnBuildApp.disabled = false;
@@ -1031,6 +1239,7 @@ async function startPipelineRun(goal, constraints, autoFix, fastMode = false) {
 
 async function launchRun(e) {
   if (e) e.preventDefault();
+  switchTab("preview");
   await startPipelineRun(
     els.promptInput.value.trim(),
     els.constraintsInput.value.trim(),
@@ -1063,9 +1272,9 @@ function setupLandingScreen() {
     await startPipelineRun(goal, constraints, autoFix, fastMode);
   });
 
-  // Enter to submit inside landing textarea (Shift+Enter for newline)
+  // Enter to submit inside landing textarea (Shift+Enter for newline, IME-safe)
   els.landingPromptInput.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
       e.preventDefault();
       els.landingComposerForm.requestSubmit();
     }
@@ -1251,10 +1460,264 @@ function setupControls() {
     }
   });
   els.btnCopyCode.addEventListener("click", async () => {
-    await navigator.clipboard.writeText(els.codeViewer.textContent || "");
+    await navigator.clipboard.writeText(els.codeViewer.value || "");
     els.copyCodeLabel.textContent = "Copied";
     showToast("Copied source code to clipboard");
     setTimeout(() => (els.copyCodeLabel.textContent = "Copy source"), 1400);
+  });
+
+  // Workspace Folder, Project Chat, New Project & Code Editor Controls
+  function suggestFolderSlug(text) {
+    const slug = String(text || "agenthq-project")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 36);
+    return slug || "agenthq-project";
+  }
+
+  function resetToNewProject() {
+    if (state.eventSource) {
+      state.eventSource.close();
+      state.eventSource = null;
+    }
+    state.activeRunId = null;
+    state.activeRun = null;
+    state.selectedFilePath = null;
+    state.pendingWorkspaceName = "";
+    state.pendingWorkspacePath = "";
+    state.seenCollabIds.clear();
+    state.lastAnimatedReviewKey = null;
+    els.promptInput.value = "";
+    els.constraintsInput.value = "";
+    els.formError.setAttribute("hidden", "");
+    els.chatError?.setAttribute("hidden", "");
+    els.previewFrame.dataset.loadedRun = "";
+    els.previewFrame.src = "about:blank";
+    renderAllViews(null);
+    loadHistory();
+    switchTab("preview");
+    if (!els.workspaceView.hasAttribute("hidden")) els.promptInput.focus();
+    else els.landingPromptInput?.focus();
+    showToast("Ready for a new project");
+  }
+
+  function openFolderModal(afterAction = null) {
+    state.pendingAfterFolderAction = afterAction;
+    els.folderModalError?.setAttribute("hidden", "");
+    const suggested = state.activeRun?.workspace_name || suggestFolderSlug(state.activeRun?.goal || els.promptInput.value);
+    if (els.folderNameInput) els.folderNameInput.value = suggested;
+    if (els.btnSubmitFolderModal) {
+      els.btnSubmitFolderModal.textContent = state.activeRunId ? "Create Folder & Save Code" : "Create Project Folder";
+    }
+    openModalAnimated(els.folderModal);
+  }
+
+  function requestNewProject() {
+    const hasUnsavedBuiltProject = Boolean(state.activeRun && (state.activeRun.files || []).length > 0 && !state.activeRun.workspace_path);
+    if (hasUnsavedBuiltProject && els.newProjectModal) {
+      if (els.newProjectFileCount) els.newProjectFileCount.textContent = String(state.activeRun.files.length);
+      openModalAnimated(els.newProjectModal);
+      return;
+    }
+    resetToNewProject();
+  }
+
+  els.btnCreateFolder?.addEventListener("click", () => openFolderModal(null));
+  els.btnChatSaveFolder?.addEventListener("click", () => openFolderModal(null));
+  els.btnCodeSaveFolder?.addEventListener("click", () => openFolderModal(null));
+  els.btnNewProject?.addEventListener("click", requestNewProject);
+  els.btnChatNewProject?.addEventListener("click", requestNewProject);
+
+  els.btnCopyFolderPath?.addEventListener("click", async () => {
+    const p = state.activeRun?.workspace_path || state.pendingWorkspacePath || "";
+    if (!p) return;
+    await navigator.clipboard.writeText(p);
+    showToast("Copied folder path");
+  });
+
+  const closeFolderModal = () => {
+    state.pendingAfterFolderAction = null;
+    closeModalAnimated(els.folderModal);
+  };
+  els.btnCloseFolderModal?.addEventListener("click", closeFolderModal);
+  els.btnCancelFolderModal?.addEventListener("click", closeFolderModal);
+
+  els.folderModalForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    els.folderModalError?.setAttribute("hidden", "");
+    const name = els.folderNameInput?.value.trim() || "";
+    const parentDir = els.folderParentInput?.value.trim() || "";
+    if (!name) {
+      els.folderModalError.textContent = "Please enter a folder name.";
+      els.folderModalError.removeAttribute("hidden");
+      return;
+    }
+
+    try {
+      const nextAction = state.pendingAfterFolderAction;
+      if (state.activeRunId) {
+        const res = await fetchJson(`/api/runs/${state.activeRunId}/save-folder`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, parent_dir: parentDir }),
+        });
+        state.activeRun.workspace_name = res.folder_name;
+        state.activeRun.workspace_path = res.folder_path;
+        syncWorkspaceFolderUi(state.activeRun);
+        loadHistory();
+        closeModalAnimated(els.folderModal);
+        state.pendingAfterFolderAction = null;
+        showToast(`Saved ${res.files_written.length} file(s) to ${res.folder_name}`);
+        if (nextAction === "new_project") {
+          resetToNewProject();
+        }
+      } else {
+        const res = await fetchJson("/api/projects", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, parent_dir: parentDir }),
+        });
+        state.pendingWorkspaceName = res.folder_name;
+        state.pendingWorkspacePath = res.folder_path;
+        syncWorkspaceFolderUi(null);
+        closeModalAnimated(els.folderModal);
+        state.pendingAfterFolderAction = null;
+        showToast(`Created folder ${res.folder_name} — describe your app below`);
+        els.promptInput.focus();
+      }
+    } catch (err) {
+      els.folderModalError.textContent = err.message;
+      els.folderModalError.removeAttribute("hidden");
+    }
+  });
+
+  const closeNewProjectModal = () => closeModalAnimated(els.newProjectModal);
+  els.btnCloseNewProjectModal?.addEventListener("click", closeNewProjectModal);
+  els.btnCancelNewProject?.addEventListener("click", closeNewProjectModal);
+  els.btnDiscardStartNew?.addEventListener("click", () => {
+    closeNewProjectModal();
+    resetToNewProject();
+  });
+  els.btnSaveThenNew?.addEventListener("click", () => {
+    closeNewProjectModal();
+    openFolderModal("new_project");
+  });
+
+  // Left-panel Project Chat submit
+  els.projectChatForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!state.activeRunId) return;
+    els.chatError?.setAttribute("hidden", "");
+    const message = els.projectChatInput?.value.trim() || "";
+    if (!message) return;
+
+    const coderCfg = state.roleConfigs.coder || {};
+    const prov = state.providers.find((p) => p.id === coderCfg.provider);
+    if (prov?.requires_key && !prov?.available && !(coderCfg.api_key || getStoredKey(coderCfg.provider))) {
+      els.chatError.textContent = `Coder uses ${prov.name}, which needs an API key in Models.`;
+      els.chatError.removeAttribute("hidden");
+      return;
+    }
+
+    try {
+      els.projectChatInput.value = "";
+      state.activeRun.status = "running";
+      state.activeRun.chat = [...(state.activeRun.chat || []), { id: "pending", role: "user", text: message }];
+      renderProjectChat(state.activeRun);
+
+      await fetchJson(`/api/runs/${state.activeRunId}/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message,
+          coder: {
+            ...coderCfg,
+            api_key: coderCfg.api_key || getStoredKey(coderCfg.provider),
+          },
+        }),
+      });
+      attachStream(state.activeRunId);
+    } catch (err) {
+      state.activeRun.status = "completed";
+      renderProjectChat(state.activeRun);
+      els.chatError.textContent = err.message;
+      els.chatError.removeAttribute("hidden");
+    }
+  });
+
+  els.projectChatInput?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+      e.preventDefault();
+      els.projectChatForm?.requestSubmit();
+    }
+  });
+
+  els.btnChatStop?.addEventListener("click", async () => {
+    if (state.activeRunId) {
+      await fetchJson(`/api/runs/${state.activeRunId}/cancel`, { method: "POST" });
+      showToast("Stopping update");
+    }
+  });
+
+  // Code Editor Save File & New File
+  els.codeViewer?.addEventListener("input", () => {
+    if (!state.activeRunId || !state.selectedFilePath) return;
+    state.codeEditorDirty = true;
+    if (els.btnSaveFile) els.btnSaveFile.disabled = false;
+  });
+
+  els.btnSaveFile?.addEventListener("click", async () => {
+    if (!state.activeRunId || !state.selectedFilePath) return;
+    try {
+      const res = await fetchJson(`/api/runs/${state.activeRunId}/files`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          path: state.selectedFilePath,
+          content: els.codeViewer.value,
+        }),
+      });
+      state.activeRun.files = res.files;
+      renderCodeExplorer(state.activeRun);
+      renderPreview(state.activeRun, true);
+      showToast(`Saved ${state.selectedFilePath}`);
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+
+  els.btnNewFile?.addEventListener("click", () => {
+    if (!state.activeRunId) return;
+    els.newFileError?.setAttribute("hidden", "");
+    if (els.newFilePathInput) els.newFilePathInput.value = "";
+    openModalAnimated(els.newFileModal);
+  });
+  const closeNewFileModal = () => closeModalAnimated(els.newFileModal);
+  els.btnCloseNewFileModal?.addEventListener("click", closeNewFileModal);
+  els.btnCancelNewFile?.addEventListener("click", closeNewFileModal);
+
+  els.newFileForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!state.activeRunId) return;
+    els.newFileError?.setAttribute("hidden", "");
+    const filePath = els.newFilePathInput?.value.trim() || "";
+    if (!filePath) return;
+    try {
+      const res = await fetchJson(`/api/runs/${state.activeRunId}/files`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: filePath, content: "" }),
+      });
+      state.activeRun.files = res.files;
+      state.selectedFilePath = filePath.replace(/^\/+/, "");
+      renderCodeExplorer(state.activeRun);
+      closeNewFileModal();
+      showToast(`Created ${state.selectedFilePath}`);
+    } catch (err) {
+      els.newFileError.textContent = err.message;
+      els.newFileError.removeAttribute("hidden");
+    }
   });
 
   // Models Config Modal (Native <dialog> with Safari closedby="any" fallback)
@@ -1286,13 +1749,15 @@ function setupControls() {
       const r = dialog.getBoundingClientRect();
       return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
     };
-    let pressedOutside = false;
-    els.modelsModal.addEventListener("pointerdown", (e) => {
-      pressedOutside = isOutsideDialog(e, els.modelsModal);
-    });
-    els.modelsModal.addEventListener("pointerup", (e) => {
-      if (pressedOutside && isOutsideDialog(e, els.modelsModal)) closeModels();
-    });
+    for (const dlg of document.querySelectorAll('dialog[closedby="any"]')) {
+      let pressedOutside = false;
+      dlg.addEventListener("pointerdown", (e) => {
+        pressedOutside = isOutsideDialog(e, dlg);
+      });
+      dlg.addEventListener("pointerup", (e) => {
+        if (pressedOutside && isOutsideDialog(e, dlg)) closeModalAnimated(dlg);
+      });
+    }
   }
 }
 

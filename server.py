@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import html as html_lib
 import io
 import json
 import mimetypes
 import os
 import queue
+import re
 import urllib.error
 import urllib.request
 import zipfile
@@ -59,6 +61,24 @@ STATIC_DIR = BASE_DIR / "static"
 DATA_DIR = BASE_DIR / "data" / "runs"
 
 
+def _load_dotenv(env_path: Path) -> None:
+    """Load key=value pairs from a local .env file into os.environ if unset."""
+    if not env_path.is_file():
+        return
+    for raw_line in env_path.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        k = k.strip()
+        v = v.strip().strip('"').strip("'")
+        if k and k not in os.environ:
+            os.environ[k] = v
+
+
+_load_dotenv(BASE_DIR / ".env")
+
+
 def create_handler(manager: RunManager, static_dir: Path = STATIC_DIR):
     """Build an HTTPRequestHandler bound to a RunManager instance."""
 
@@ -105,10 +125,21 @@ def create_handler(manager: RunManager, static_dir: Path = STATIC_DIR):
                 self._send_json(HTTPStatus.OK, {"runs": manager.list_runs()})
                 return
 
+            if path == "/api/projects":
+                self._send_json(
+                    HTTPStatus.OK,
+                    {
+                        "projects": manager.list_project_folders(),
+                        "workspace_root": str(manager.workspace_root),
+                    },
+                )
+                return
+
             if path.startswith("/preview/"):
                 parts = [p for p in path.split("/") if p]
                 if len(parts) >= 2:
-                    self._handle_preview(parts[1])
+                    asset = "/".join(parts[2:]) if len(parts) > 2 else ""
+                    self._handle_preview(parts[1], asset)
                     return
 
             if path.startswith("/api/runs/"):
@@ -158,6 +189,81 @@ def create_handler(manager: RunManager, static_dir: Path = STATIC_DIR):
                 self._send_json(HTTPStatus.CREATED, {"run_id": run_id})
                 return
 
+            if path == "/api/projects":
+                try:
+                    body = self._read_json_body()
+                    result = manager.create_project_folder(
+                        name=str(body.get("name") or ""),
+                        parent_dir=str(body.get("parent_dir") or ""),
+                        run_id=body.get("run_id"),
+                    )
+                except ValueError as exc:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                    return
+                except json.JSONDecodeError:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid JSON payload"})
+                    return
+                self._send_json(HTTPStatus.CREATED, result)
+                return
+
+            if path.startswith("/api/runs/") and path.endswith("/save-folder"):
+                parts = [p for p in path.split("/") if p]
+                if len(parts) == 4:
+                    try:
+                        body = self._read_json_body()
+                        result = manager.create_project_folder(
+                            name=str(body.get("name") or ""),
+                            parent_dir=str(body.get("parent_dir") or ""),
+                            run_id=parts[2],
+                        )
+                    except ValueError as exc:
+                        status = HTTPStatus.NOT_FOUND if "not found" in str(exc).lower() else HTTPStatus.BAD_REQUEST
+                        self._send_json(status, {"error": str(exc)})
+                        return
+                    except json.JSONDecodeError:
+                        self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid JSON payload"})
+                        return
+                    self._send_json(HTTPStatus.OK, result)
+                    return
+
+            if path.startswith("/api/runs/") and path.endswith("/chat"):
+                parts = [p for p in path.split("/") if p]
+                if len(parts) == 4:
+                    try:
+                        body = self._read_json_body()
+                        msg_id = manager.send_chat(parts[2], body)
+                    except KeyError:
+                        self._send_json(HTTPStatus.NOT_FOUND, {"error": "Run not found"})
+                        return
+                    except ValueError as exc:
+                        self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                        return
+                    except json.JSONDecodeError:
+                        self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid JSON payload"})
+                        return
+                    self._send_json(HTTPStatus.ACCEPTED, {"message_id": msg_id})
+                    return
+
+            if path.startswith("/api/runs/") and path.endswith("/files"):
+                parts = [p for p in path.split("/") if p]
+                if len(parts) == 4:
+                    try:
+                        body = self._read_json_body()
+                        result = manager.upsert_file(
+                            run_id=parts[2],
+                            file_path=str(body.get("path") or ""),
+                            content=str(body.get("content") or ""),
+                        )
+                    except ValueError as exc:
+                        status = HTTPStatus.NOT_FOUND if "not found" in str(exc).lower() else HTTPStatus.BAD_REQUEST
+                        self._send_json(status, {"error": str(exc)})
+                        return
+                    except json.JSONDecodeError:
+                        self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid JSON payload"})
+                        return
+                    self._send_json(HTTPStatus.OK, result)
+                    return
+
             if path.startswith("/api/runs/") and path.endswith("/cancel"):
                 parts = [p for p in path.split("/") if p]
                 if len(parts) == 4:
@@ -185,10 +291,11 @@ def create_handler(manager: RunManager, static_dir: Path = STATIC_DIR):
             self.close_connection = True
 
             try:
+                run_now = manager.get_run(run_id)
                 terminal_seen = False
                 for evt in history:
                     self._write_sse(evt)
-                    if evt.get("type") in ("run_complete", "run_error"):
+                    if evt.get("type") in ("run_complete", "run_error") and run_now and run_now.get("events_complete"):
                         terminal_seen = True
                 while not terminal_seen:
                     run = manager.get_run(run_id)
@@ -212,13 +319,37 @@ def create_handler(manager: RunManager, static_dir: Path = STATIC_DIR):
             self.wfile.write(data)
             self.wfile.flush()
 
-        def _handle_preview(self, run_id: str) -> None:
+        def _handle_preview(self, run_id: str, asset_path: str = "") -> None:
             run = manager.get_run(run_id)
             if not run:
                 self._send_json(HTTPStatus.NOT_FOUND, {"error": "Run not found"})
                 return
 
-            files = {f["path"].lower(): f["content"] for f in run.get("files") or []}
+            files = {f["path"].lower().lstrip("./"): f["content"] for f in run.get("files") or []}
+            if asset_path:
+                clean_asset = asset_path.lower().lstrip("./")
+                asset_content = files.get(clean_asset)
+                if asset_content is None:
+                    self._send_json(HTTPStatus.NOT_FOUND, {"error": "Asset not found"})
+                    return
+                ext_mime = {
+                    ".html": "text/html",
+                    ".css": "text/css",
+                    ".js": "application/javascript",
+                    ".json": "application/json",
+                    ".svg": "image/svg+xml",
+                }
+                suffix = Path(clean_asset).suffix.lower()
+                mime = ext_mime.get(suffix) or mimetypes.guess_type(clean_asset)[0] or "text/plain"
+                raw_asset = asset_content.encode("utf-8")
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", f"{mime}; charset=utf-8")
+                self.send_header("Content-Length", str(len(raw_asset)))
+                self.send_header("Cache-Control", "no-cache")
+                self.end_headers()
+                self.wfile.write(raw_asset)
+                return
+
             html = ""
             for p, content in files.items():
                 if p.endswith(".html"):
@@ -226,12 +357,12 @@ def create_handler(manager: RunManager, static_dir: Path = STATIC_DIR):
                     break
 
             if not html:
-                file_items = "".join(f"<li><code>{f['path']}</code></li>" for f in run.get("files") or [])
+                file_items = "".join(f"<li><code>{html_lib.escape(f['path'])}</code></li>" for f in run.get("files") or [])
                 html = f"""<!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>Application Preview — {run_id}</title>
+  <title>Application Preview — {html_lib.escape(run_id)}</title>
   <style>
     body {{ background: #000; color: #fff; font-family: -apple-system, sans-serif; padding: 40px; }}
     .card {{ max-width: 640px; margin: 40px auto; background: #0c0c0e; border: 1px solid #27272a; border-radius: 12px; padding: 32px; }}
@@ -244,19 +375,60 @@ def create_handler(manager: RunManager, static_dir: Path = STATIC_DIR):
 <body>
   <div class="card">
     <h1>Project Modules Generated</h1>
-    <p><strong>Goal:</strong> {run.get('goal', '')}</p>
+    <p><strong>Goal:</strong> {html_lib.escape(str(run.get('goal', '')))}</p>
     <ul>{file_items or '<li>No modules generated yet.</li>'}</ul>
     <p>All modules verified by QA Engineer and ready for deployment.</p>
   </div>
 </body>
 </html>"""
 
-            css = files.get("styles.css", "") or files.get("style.css", "")
-            js = files.get("app.js", "") or files.get("script.js", "") or files.get("main.js", "")
-            if css and "<style>" not in html:
-                html = html.replace("</head>", f"<style>\n{css}\n</style>\n</head>")
-            if js and "<script>" not in html:
-                html = html.replace("</body>", f"<script>\n{js}\n</script>\n</body>")
+            inlined_paths: set[str] = set()
+
+            def _replace_css_link(m: re.Match[str]) -> str:
+                tag = m.group(0)
+                if "stylesheet" not in tag.lower():
+                    return tag
+                href_m = re.search(r'\bhref=["\']([^"\']+)["\']', tag, re.IGNORECASE)
+                if not href_m:
+                    return tag
+                href = href_m.group(1).strip().lstrip("./").split("?", 1)[0].lower()
+                if href in files:
+                    inlined_paths.add(href)
+                    return f"<style>\n{files[href]}\n</style>"
+                return tag
+
+            def _replace_js_src(m: re.Match[str]) -> str:
+                tag = m.group(0)
+                src_m = re.search(r'\bsrc=["\']([^"\']+)["\']', tag, re.IGNORECASE)
+                if not src_m:
+                    return tag
+                src = src_m.group(1).strip().lstrip("./").split("?", 1)[0].lower()
+                if src in files:
+                    inlined_paths.add(src)
+                    return f"<script>\n{files[src]}\n</script>"
+                return tag
+
+            html = re.sub(
+                r'<link\b[^>]*>',
+                _replace_css_link,
+                html,
+                flags=re.IGNORECASE,
+            )
+            html = re.sub(
+                r'<script\b[^>]*\bsrc=["\'][^"\']+["\'][^>]*>\s*</script>',
+                _replace_js_src,
+                html,
+                flags=re.IGNORECASE,
+            )
+
+            extra_css = "\n".join(content for p, content in files.items() if p.endswith(".css") and p not in inlined_paths)
+            extra_js = "\n".join(content for p, content in files.items() if p.endswith(".js") and p not in inlined_paths)
+            if extra_css:
+                tag = f"<style>\n{extra_css}\n</style>"
+                html = html.replace("</head>", f"{tag}\n</head>", 1) if "</head>" in html else f"{tag}\n{html}"
+            if extra_js:
+                tag = f"<script>\n{extra_js}\n</script>"
+                html = html.replace("</body>", f"{tag}\n</body>", 1) if "</body>" in html else f"{html}\n{tag}"
 
             raw = html.encode("utf-8")
             self.send_response(HTTPStatus.OK)

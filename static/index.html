@@ -461,10 +461,33 @@
       <!-- Two-Column Workbench -->
       <div class="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-gutter-lg items-start flex-1">
 
-        <!-- Left Sidebar: Project Setup + Recent Runs -->
+        <!-- Left Sidebar: Workspace Folder + Project Setup / Project Chat + Recent Runs -->
         <aside class="flex flex-col gap-gutter-lg">
-          <!-- Card 1: Project Setup -->
-          <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg shadow-sm">
+          <!-- Workspace Folder & New Project Controls (Antigravity / VS Code style) -->
+          <article id="workspace-folder-card" class="bg-surface-container-lowest border border-outline-variant rounded-md px-gutter-lg py-gutter-md shadow-sm flex flex-col gap-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="material-symbols-outlined text-[18px] text-primary shrink-0" aria-hidden="true">folder</span>
+                <span id="workspace-folder-status" class="font-mono text-mono-sm text-on-surface truncate" title="No folder linked yet">No folder linked</span>
+              </div>
+              <button id="btn-new-project" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-primary-95 text-primary hover:bg-primary-90 font-label text-label-sm shrink-0 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">add</span>
+                <span>New Project</span>
+              </button>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btn-create-folder" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low font-label text-label-sm transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">create_new_folder</span>
+                <span id="btn-create-folder-label">Create Project Folder</span>
+              </button>
+              <button id="btn-copy-folder-path" type="button" hidden title="Copy folder path" aria-label="Copy folder path" class="inline-flex items-center justify-center w-8 h-8 rounded border border-outline-variant bg-surface text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">content_copy</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- Card 1A: Project Setup (New Project / Initial Build) -->
+          <article id="project-setup-card" class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg shadow-sm">
             <header class="flex items-center justify-between mb-gutter-lg">
               <div class="flex items-center gap-gutter-sm">
                 <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">description</span>
@@ -508,6 +531,48 @@
                 </button>
               </div>
               <p id="form-error" role="alert" hidden class="text-body-sm text-error bg-error-container/60 border border-error/25 rounded px-gutter-md py-gutter-sm"></p>
+            </form>
+          </article>
+
+          <!-- Card 1B: Project Chat (Shown on left side once a build is started/loaded) -->
+          <article id="project-chat-card" hidden class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between gap-2 pb-2 border-b border-outline-variant/60">
+              <div class="flex items-center gap-gutter-sm min-w-0">
+                <span class="material-symbols-outlined text-[20px] text-primary shrink-0" aria-hidden="true">forum</span>
+                <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface truncate">Project Chat</h2>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button id="btn-chat-save-folder" type="button" title="Save project to folder" class="inline-flex items-center gap-1 px-2 py-1 rounded text-on-surface-variant hover:text-primary hover:bg-surface-container-low font-label text-label-sm transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">create_new_folder</span>
+                  <span>Save</span>
+                </button>
+                <button id="btn-chat-new-project" type="button" title="Start a new project" class="inline-flex items-center gap-1 px-2 py-1 rounded text-primary hover:bg-primary-99 font-label text-label-sm transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">add</span>
+                  <span>New</span>
+                </button>
+              </div>
+            </header>
+
+            <div id="project-chat-feed" class="flex flex-col gap-2.5 min-h-[240px] max-h-[380px] overflow-y-auto pr-1" aria-live="polite">
+              <div class="text-body-sm text-on-surface-variant">Start building to chat with your AI engineering team.</div>
+            </div>
+
+            <form id="project-chat-form" class="flex flex-col gap-2 pt-2 border-t border-outline-variant/60">
+              <label for="project-chat-input" class="sr-only">Follow-up instruction for this project</label>
+              <textarea id="project-chat-input" name="message" rows="2" autocomplete="off" placeholder="Ask AI to edit, add features, or fix…" class="w-full rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary resize-y"></textarea>
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-body text-[11px] text-outline">Enter to send · Shift+Enter newline</span>
+                <div class="flex items-center gap-1.5">
+                  <button id="btn-chat-stop" type="button" hidden class="inline-flex items-center justify-center px-2.5 py-1.5 rounded bg-error-container text-on-error-container font-label text-label-sm hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error">
+                    Stop
+                  </button>
+                  <button id="btn-chat-send" type="submit" class="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-primary text-on-primary hover:bg-primary-container disabled:opacity-50 disabled:cursor-not-allowed font-label text-label-sm transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    <span>Send</span>
+                    <span class="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_upward</span>
+                  </button>
+                </div>
+              </div>
+              <p id="chat-error" role="alert" hidden class="text-body-sm text-error bg-error-container/60 border border-error/25 rounded px-gutter-md py-1.5"></p>
             </form>
           </article>
 
@@ -661,18 +726,44 @@
             </div>
           </div>
 
-          <!-- Panel 3: Code -->
+          <!-- Panel 3: Code (VS Code / Antigravity Explorer + Editor) -->
           <div role="tabpanel" id="panel-code" aria-labelledby="tab-code" tabindex="0" hidden class="flex-1 p-gutter-xl flex flex-col gap-gutter-md">
             <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
-              <div id="code-files-bar" class="flex flex-wrap items-center gap-gutter-sm">
-                <span class="text-body-sm text-on-surface-variant">No files generated yet</span>
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="material-symbols-outlined text-[18px] text-primary shrink-0" aria-hidden="true">folder_open</span>
+                <span id="code-workspace-path" class="font-mono text-mono-sm text-on-surface-variant truncate">Workspace: in-memory (Create Folder to save on disk)</span>
               </div>
-              <button id="btn-copy-code" type="button" disabled class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low disabled:opacity-45 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">content_copy</span>
-                <span id="copy-code-label" data-design-text-token="label-sm" class="font-label text-label-sm">Copy source</span>
-              </button>
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <button id="btn-code-save-folder" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                  <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">create_new_folder</span>
+                  <span class="font-label text-label-sm">Save to Folder</span>
+                </button>
+                <button id="btn-new-file" type="button" disabled class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low disabled:opacity-45 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">note_add</span>
+                  <span class="font-label text-label-sm">New File</span>
+                </button>
+                <button id="btn-save-file" type="button" disabled class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-primary text-on-primary hover:bg-primary-container disabled:opacity-45 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">save</span>
+                  <span class="font-label text-label-sm">Save File</span>
+                </button>
+                <button id="btn-copy-code" type="button" disabled class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low disabled:opacity-45 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">content_copy</span>
+                  <span id="copy-code-label" data-design-text-token="label-sm" class="font-label text-label-sm">Copy source</span>
+                </button>
+              </div>
             </div>
-            <pre id="code-viewer" class="flex-1 min-h-[460px] max-h-[560px] p-gutter-lg rounded-md bg-inverse-surface text-inverse-on-surface font-mono text-mono-sm overflow-auto leading-relaxed">// Select a Recent Run or build a new application to inspect generated source code.</pre>
+
+            <div class="grid grid-cols-1 md:grid-cols-[220px_1fr] gap-gutter-md flex-1 min-h-[480px]">
+              <aside aria-label="Project file explorer" class="rounded-md border border-outline-variant bg-surface p-2.5 flex flex-col gap-2 overflow-y-auto max-h-[560px]">
+                <div class="px-1.5 py-1 flex items-center justify-between border-b border-outline-variant/60">
+                  <span class="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Explorer</span>
+                </div>
+                <div id="code-files-bar" class="flex flex-col gap-1">
+                  <span class="text-body-sm text-on-surface-variant px-1.5 py-2">No files generated yet</span>
+                </div>
+              </aside>
+              <textarea id="code-viewer" spellcheck="false" aria-label="Source code editor" class="w-full min-h-[480px] max-h-[560px] p-gutter-lg rounded-md bg-inverse-surface text-inverse-on-surface font-mono text-mono-sm overflow-auto leading-relaxed resize-none focus:outline-none focus:ring-2 focus:ring-primary">// Select a Recent Run or build a new application to inspect generated source code.</textarea>
+            </div>
           </div>
 
           <!-- Panel 4: QA & Defects -->
@@ -739,6 +830,93 @@
       <footer class="px-gutter-xl py-gutter-md border-t border-outline-variant bg-surface flex justify-end">
         <button id="btn-save-models" type="button" class="px-4 py-2 rounded bg-primary text-on-primary font-label text-label-md hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">Done</button>
       </footer>
+    </div>
+  </dialog>
+
+  <!-- Create / Save Project Folder Modal -->
+  <dialog id="folder-modal" closedby="any" aria-labelledby="folder-modal-title" class="hq-dialog">
+    <div class="bg-surface-container-lowest border border-outline-variant rounded-lg shadow-xl w-full max-w-md flex flex-col overflow-hidden">
+      <header class="px-gutter-xl py-gutter-lg border-b border-outline-variant flex items-center justify-between">
+        <div>
+          <h1 id="folder-modal-title" class="font-headline text-headline-sm text-on-surface">Create Project Folder</h1>
+          <p class="font-body text-body-sm text-on-surface-variant">Create a real folder on disk so all generated code lives inside it like VS Code.</p>
+        </div>
+        <button id="btn-close-folder-modal" type="button" aria-label="Close folder modal" class="w-9 h-9 rounded inline-flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </header>
+      <form id="folder-modal-form" class="p-gutter-xl flex flex-col gap-gutter-md">
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-sm text-on-surface">Folder Name</span>
+          <input id="folder-name-input" name="name" type="text" required autofocus autocomplete="off" spellcheck="false" placeholder="e.g. my-blog-app" class="rounded border border-outline-variant bg-surface px-3 py-2 font-mono text-mono-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary" />
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-sm text-on-surface">Parent Directory (optional)</span>
+          <input id="folder-parent-input" name="parent_dir" type="text" autocomplete="off" spellcheck="false" placeholder="Defaults to AgentHQ projects/ folder" class="rounded border border-outline-variant bg-surface px-3 py-2 font-mono text-mono-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary" />
+          <span class="font-body text-[11px] text-outline">Leave blank to create inside the workspace projects/ directory.</span>
+        </label>
+        <p id="folder-modal-error" role="alert" hidden class="text-body-sm text-error bg-error-container/60 border border-error/25 rounded px-3 py-2"></p>
+        <footer class="pt-2 flex items-center justify-end gap-2">
+          <button id="btn-cancel-folder-modal" type="button" class="px-3.5 py-2 rounded border border-outline-variant bg-surface text-on-surface font-label text-label-md hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">Cancel</button>
+          <button id="btn-submit-folder-modal" type="submit" class="px-4 py-2 rounded bg-primary text-on-primary font-label text-label-md hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">Create Folder &amp; Save</button>
+        </footer>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Save Current Project or Start New Project Modal -->
+  <dialog id="new-project-modal" closedby="any" aria-labelledby="new-project-modal-title" class="hq-dialog">
+    <div class="bg-surface-container-lowest border border-outline-variant rounded-lg shadow-xl w-full max-w-md flex flex-col overflow-hidden">
+      <header class="px-gutter-xl py-gutter-lg border-b border-outline-variant flex items-center justify-between">
+        <div>
+          <h1 id="new-project-modal-title" class="font-headline text-headline-sm text-on-surface">Start a New Project?</h1>
+          <p class="font-body text-body-sm text-on-surface-variant">Save your current generated code into a project folder or start fresh right away.</p>
+        </div>
+        <button id="btn-close-new-project-modal" type="button" aria-label="Close new project prompt" class="w-9 h-9 rounded inline-flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </header>
+      <div class="p-gutter-xl flex flex-col gap-gutter-md">
+        <div class="p-3 rounded-md border border-outline-variant bg-surface text-body-sm text-on-surface-variant">
+          Current project has <strong id="new-project-file-count" class="text-on-surface tabular-nums">0</strong> file(s) not yet saved to a disk folder.
+        </div>
+        <div class="flex flex-col gap-2">
+          <button id="btn-save-then-new" type="button" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-primary text-on-primary font-label text-label-md hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">create_new_folder</span>
+            <span>Save Current Project to Folder &amp; Start New</span>
+          </button>
+          <button id="btn-discard-start-new" type="button" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded border border-outline-variant bg-surface text-on-surface font-label text-label-md hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_box</span>
+            <span>Start New Project (Keep in Recent Runs)</span>
+          </button>
+          <button id="btn-cancel-new-project" type="button" autofocus class="w-full inline-flex items-center justify-center px-4 py-2 rounded text-on-surface-variant font-label text-label-md hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- New File Modal (Code Explorer) -->
+  <dialog id="new-file-modal" closedby="any" aria-labelledby="new-file-modal-title" class="hq-dialog">
+    <div class="bg-surface-container-lowest border border-outline-variant rounded-lg shadow-xl w-full max-w-sm flex flex-col overflow-hidden">
+      <header class="px-gutter-xl py-gutter-lg border-b border-outline-variant flex items-center justify-between">
+        <h1 id="new-file-modal-title" class="font-headline text-headline-sm text-on-surface">New File in Workspace</h1>
+        <button id="btn-close-new-file-modal" type="button" aria-label="Close new file modal" class="w-9 h-9 rounded inline-flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </header>
+      <form id="new-file-form" class="p-gutter-xl flex flex-col gap-gutter-md">
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-sm text-on-surface">Relative File Path</span>
+          <input id="new-file-path-input" name="path" type="text" required autofocus autocomplete="off" spellcheck="false" placeholder="e.g. src/helpers.py or styles.css" class="rounded border border-outline-variant bg-surface px-3 py-2 font-mono text-mono-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary" />
+        </label>
+        <p id="new-file-error" role="alert" hidden class="text-body-sm text-error bg-error-container/60 border border-error/25 rounded px-3 py-2"></p>
+        <footer class="flex items-center justify-end gap-2">
+          <button id="btn-cancel-new-file" type="button" class="px-3.5 py-2 rounded border border-outline-variant bg-surface text-on-surface font-label text-label-md hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded bg-primary text-on-primary font-label text-label-md hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">Create File</button>
+        </footer>
+      </form>
     </div>
   </dialog>
 

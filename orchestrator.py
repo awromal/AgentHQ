@@ -18,6 +18,16 @@ from providers import ModelConfig, ProviderError, call_model_stream
 
 PRESET_PROJECTS: list[dict[str, str]] = []
 
+FOLLOWUP_CODER_PROMPT = (
+    "You are Lead AI Software Engineer collaborating inside an IDE workspace. "
+    "The user wants to modify or extend the existing project files. "
+    "Apply their request carefully while preserving working behavior. "
+    "Output updated complete files using:\n"
+    "### File: `path/to/file`\n"
+    "```lang\n...complete updated file content...\n```\n"
+    "After the file blocks, add a concise 2-3 bullet `### Summary` of what changed."
+)
+
 ROLE_PROMPTS = {
     "researcher": (
         "You are Lead AI Researcher. Be ultra-concise (under 150 words). "
@@ -51,32 +61,88 @@ ROLE_PROMPTS = {
 }
 
 
+def _append_extracted_file(
+    files: list[dict[str, str]],
+    seen: dict[str, int],
+    path: str,
+    lang: str,
+    content: str,
+) -> None:
+    clean_path = path.strip().lstrip("./")
+    clean_lang = (lang or "text").strip().lower() or "text"
+    body = content.rstrip() + "\n"
+    if clean_lang == "html" or clean_path.lower().endswith(".html"):
+        low = body.lower()
+        if "<script" in low and "</script>" not in low:
+            body += "\n</script>\n"
+        if "<body" in low and "</body>" not in low:
+            body += "</body>\n"
+        if "<html" in low and "</html>" not in low:
+            body += "</html>\n"
+    entry = {"path": clean_path, "language": clean_lang, "content": body}
+    if clean_path in seen:
+        files[seen[clean_path]] = entry
+    else:
+        seen[clean_path] = len(files)
+        files.append(entry)
+
+
 def extract_code_files(markdown_text: str) -> list[dict[str, str]]:
-    """Extract `### File: path` + fenced code blocks from Coder output."""
+    """Extract `### File: path` + fenced code blocks (including truncated EOF blocks) from Coder output."""
     pattern = re.compile(
-        r"(?:^|\n)#{2,4}\s*File:\s*`?([^\n`]+?)`?\s*\n```([a-zA-Z0-9_+-]*)\n(.*?)```",
+        r"(?:^|\n)(?:#{2,4}\s*)?File:\s*`?([^\n`]+?)`?\s*\n```([a-zA-Z0-9_+-]*)\n(.*?)```",
         re.DOTALL,
     )
     files: list[dict[str, str]] = []
     seen: dict[str, int] = {}
+    last_end = 0
     for match in pattern.finditer(markdown_text):
-        path = match.group(1).strip().lstrip("./")
-        lang = (match.group(2) or "text").strip().lower()
-        content = match.group(3).rstrip() + "\n"
-        entry = {"path": path, "language": lang or "text", "content": content}
-        if path in seen:
-            files[seen[path]] = entry
-        else:
-            seen[path] = len(files)
-            files.append(entry)
+        _append_extracted_file(files, seen, match.group(1), match.group(2), match.group(3))
+        last_end = match.end()
+
+    # Handle an unclosed `File:` fenced block truncated at EOF
+    tail = markdown_text[last_end:]
+    unclosed_file = re.search(
+        r"(?:^|\n)(?:#{2,4}\s*)?File:\s*`?([^\n`]+?)`?\s*\n```([a-zA-Z0-9_+-]*)\n(.+)$",
+        tail,
+        re.DOTALL,
+    )
+    if unclosed_file:
+        _append_extracted_file(
+            files,
+            seen,
+            unclosed_file.group(1),
+            unclosed_file.group(2),
+            unclosed_file.group(3),
+        )
 
     # Fallback if model used bare fenced blocks without File headers
     if not files:
         bare = re.compile(r"```([a-zA-Z0-9_+-]*)\n(.*?)```", re.DOTALL)
+        ext_map = {"python": "py", "javascript": "js", "typescript": "ts", "html": "html", "css": "css"}
+        bare_end = 0
+        idx = 0
         for idx, m in enumerate(bare.finditer(markdown_text), start=1):
             lang = (m.group(1) or "text").strip().lower()
-            ext = {"python": "py", "javascript": "js", "typescript": "ts", "html": "html", "css": "css"}.get(lang, "txt")
-            files.append({"path": f"snippet_{idx}.{ext}", "language": lang or "text", "content": m.group(2).rstrip() + "\n"})
+            ext = ext_map.get(lang, "txt")
+            fname = "index.html" if (idx == 1 and ext == "html") else f"snippet_{idx}.{ext}"
+            _append_extracted_file(files, seen, fname, lang, m.group(2))
+            bare_end = m.end()
+
+        bare_tail = markdown_text[bare_end:]
+        unclosed_bare = re.search(r"```([a-zA-Z0-9_+-]*)\n(.+)$", bare_tail, re.DOTALL)
+        if unclosed_bare:
+            lang = (unclosed_bare.group(1) or "text").strip().lower()
+            ext = ext_map.get(lang, "txt")
+            fname = "index.html" if (idx == 0 and ext == "html") else f"snippet_{idx + 1}.{ext}"
+            _append_extracted_file(files, seen, fname, lang, unclosed_bare.group(2))
+
+    # Fallback if model returned raw HTML without markdown fences
+    if not files:
+        raw_html = re.search(r"(<!DOCTYPE\s+html\b.*|<html\b.*)", markdown_text, re.DOTALL | re.IGNORECASE)
+        if raw_html:
+            _append_extracted_file(files, seen, "index.html", "html", raw_html.group(1))
+
     return files
 
 
@@ -166,15 +232,141 @@ def parse_review_report(review_text: str) -> dict[str, Any]:
 class RunManager:
     """Coordinates multi-AI pipeline runs, SSE broadcasting, and JSON persistence."""
 
-    def __init__(self, data_dir: Path) -> None:
+    def __init__(self, data_dir: Path, workspace_root: Path | None = None) -> None:
         self.data_dir = data_dir
         self.data_dir.mkdir(parents=True, exist_ok=True)
+        self.workspace_root = (workspace_root or (data_dir.parent.parent / "projects")).resolve()
+        self.workspace_root.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
         self._runs: dict[str, dict[str, Any]] = {}
         self._events: dict[str, list[dict[str, Any]]] = {}
         self._subscribers: dict[str, list[queue.Queue]] = {}
         self._cancel_flags: dict[str, threading.Event] = {}
         self._load_persisted_runs()
+
+    @staticmethod
+    def _sanitize_folder_name(name: str) -> str:
+        cleaned = re.sub(r"[^a-zA-Z0-9._-]+", "-", (name or "").strip()).strip("-.")
+        if not cleaned or cleaned in (".", ".."):
+            raise ValueError("Please enter a valid folder name (letters, numbers, hyphens, underscores).")
+        return cleaned[:64]
+
+    def _resolve_folder_path(self, name: str, parent_dir: str = "") -> tuple[str, Path]:
+        safe_name = self._sanitize_folder_name(name)
+        raw_parent = (parent_dir or "").strip()
+        if raw_parent:
+            if ".." in Path(raw_parent).parts:
+                raise ValueError("Parent directory cannot contain '..'.")
+            base = Path(raw_parent).expanduser().resolve()
+        else:
+            base = self.workspace_root
+        target = (base / safe_name).resolve()
+        if target.parent != base:
+            raise ValueError("Invalid folder path.")
+        return safe_name, target
+
+    @staticmethod
+    def _sync_files_to_folder(folder_path: Path, files: list[dict[str, str]]) -> list[str]:
+        folder_path.mkdir(parents=True, exist_ok=True)
+        root_resolved = folder_path.resolve()
+        written: list[str] = []
+        for f in files or []:
+            raw_rel = str(f.get("path") or "").strip().lstrip("/\\")
+            if not raw_rel:
+                continue
+            rel = Path(raw_rel)
+            if rel.is_absolute() or ".." in rel.parts:
+                continue
+            dest = (root_resolved / rel).resolve()
+            if not dest.is_relative_to(root_resolved) or dest == root_resolved:
+                continue
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_text(str(f.get("content") or ""), encoding="utf-8")
+            written.append(rel.as_posix())
+        return written
+
+    def list_project_folders(self) -> list[dict[str, Any]]:
+        self.workspace_root.mkdir(parents=True, exist_ok=True)
+        items: list[dict[str, Any]] = []
+        for entry in sorted(self.workspace_root.iterdir(), key=lambda p: p.stat().st_mtime, reverse=True):
+            if not entry.is_dir():
+                continue
+            file_count = sum(1 for p in entry.rglob("*") if p.is_file())
+            items.append(
+                {
+                    "name": entry.name,
+                    "path": str(entry.resolve()),
+                    "file_count": file_count,
+                    "updated_at": entry.stat().st_mtime,
+                }
+            )
+        return items
+
+    def create_project_folder(
+        self,
+        name: str,
+        parent_dir: str = "",
+        run_id: str | None = None,
+    ) -> dict[str, Any]:
+        safe_name, target = self._resolve_folder_path(name, parent_dir)
+        target.mkdir(parents=True, exist_ok=True)
+        written: list[str] = []
+        if run_id:
+            with self._lock:
+                run = self._runs.get(run_id)
+                if not run:
+                    raise ValueError("Run not found.")
+                run["workspace_name"] = safe_name
+                run["workspace_path"] = str(target)
+                files = copy.deepcopy(run.get("files") or [])
+            written = self._sync_files_to_folder(target, files)
+            self._persist_run(run_id)
+            self._emit(
+                run_id,
+                "workspace_synced",
+                {"workspace_name": safe_name, "workspace_path": str(target), "files_written": written},
+            )
+        return {
+            "folder_name": safe_name,
+            "folder_path": str(target),
+            "files_written": written,
+            "run_id": run_id,
+        }
+
+    def upsert_file(self, run_id: str, file_path: str, content: str) -> dict[str, Any]:
+        clean_path = file_path.strip().lstrip("/\\").replace("\\", "/")
+        rel = Path(clean_path)
+        if not clean_path or rel.is_absolute() or ".." in rel.parts:
+            raise ValueError("Invalid file path.")
+        ext = rel.suffix.lstrip(".").lower()
+        lang_map = {"py": "python", "js": "javascript", "ts": "typescript", "html": "html", "css": "css", "md": "markdown", "json": "json"}
+        lang = lang_map.get(ext, ext or "text")
+
+        with self._lock:
+            run = self._runs.get(run_id)
+            if not run:
+                raise ValueError("Run not found.")
+            files = run.setdefault("files", [])
+            updated = False
+            for f in files:
+                if f["path"] == clean_path:
+                    f["content"] = content
+                    f["language"] = lang
+                    updated = True
+                    break
+            if not updated:
+                files.append({"path": clean_path, "language": lang, "content": content})
+            static_checks = run_static_python_checks(files)
+            if run.get("qa"):
+                run["qa"]["static_checks"] = static_checks
+            ws_path = run.get("workspace_path") or ""
+            files_snapshot = copy.deepcopy(files)
+
+        if ws_path:
+            self._sync_files_to_folder(Path(ws_path), files_snapshot)
+        self._persist_run(run_id)
+        self._emit(run_id, "artifacts_updated", {"files": files_snapshot, "static_checks": static_checks, "cycle": 1})
+        return {"files": files_snapshot, "workspace_path": ws_path}
 
     def _load_persisted_runs(self) -> None:
         for path in sorted(self.data_dir.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True)[:25]:
@@ -194,6 +386,8 @@ class RunManager:
             run = copy.deepcopy(self._runs.get(run_id))
         if not run:
             return
+        if run.get("status") != "running":
+            run["events_complete"] = True
         # Ensure API keys are never persisted
         for role_cfg in run.get("models", {}).values():
             if isinstance(role_cfg, dict):
@@ -237,6 +431,8 @@ class RunManager:
                 "overall_score": (r.get("review") or {}).get("overall_score"),
                 "qa_verdict": (r.get("qa") or {}).get("verdict"),
                 "file_count": len(r.get("files") or []),
+                "workspace_name": r.get("workspace_name") or "",
+                "workspace_path": r.get("workspace_path") or "",
             }
             for r in runs[:25]
         ]
@@ -292,7 +488,16 @@ class RunManager:
                 "persona": cfg.persona,
             }
 
+        workspace_name = str(payload.get("workspace_name") or "").strip()
+        workspace_path = str(payload.get("workspace_path") or "").strip()
+        if workspace_name and not workspace_path:
+            safe_name, target = self._resolve_folder_path(workspace_name)
+            target.mkdir(parents=True, exist_ok=True)
+            workspace_name = safe_name
+            workspace_path = str(target)
+
         run_id = uuid.uuid4().hex[:12]
+        now = time.time()
         run_record: dict[str, Any] = {
             "id": run_id,
             "goal": goal,
@@ -302,9 +507,11 @@ class RunManager:
             "max_cycles": max_cycles,
             "status": "running",
             "events_complete": False,
-            "created_at": time.time(),
+            "created_at": now,
             "finished_at": None,
             "error": None,
+            "workspace_name": workspace_name,
+            "workspace_path": workspace_path,
             "models": sanitized_models,
             "stages": {
                 "researcher": {"status": "pending", "output": "", "duration_ms": 0, "cycle": 1},
@@ -313,6 +520,14 @@ class RunManager:
                 "reviewer": {"status": "pending", "output": "", "duration_ms": 0, "cycle": 1},
             },
             "timeline": [],
+            "chat": [
+                {
+                    "id": f"msg-{uuid.uuid4().hex[:8]}",
+                    "role": "user",
+                    "text": goal + (f"\nConstraints: {constraints}" if constraints else ""),
+                    "ts": now,
+                }
+            ],
             "files": [],
             "qa": None,
             "review": None,
@@ -440,6 +655,8 @@ class RunManager:
                     {"goal": goal, "constraints": constraints, "cycle": 1, "auto_fix": False},
                 )
                 files = extract_code_files(coder_output)
+                if not files:
+                    raise ProviderError("Coder model did not return any code files. Please retry or switch models.")
                 static_checks = run_static_python_checks(files)
                 has_py_err = any(c["status"] == "FAIL" for c in static_checks)
                 qa_summary = {
@@ -475,10 +692,25 @@ class RunManager:
                         self._runs[run_id]["stages"][skipped_role]["status"] = "done"
                     self._runs[run_id]["status"] = "completed"
                     self._runs[run_id]["finished_at"] = time.time()
+                    file_names = [f["path"] for f in files]
+                    assistant_msg = {
+                        "id": f"msg-{uuid.uuid4().hex[:8]}",
+                        "role": "assistant",
+                        "text": f"Built {len(file_names)} file(s): {', '.join(file_names) or 'none'}. Ask below to iterate or modify anything.",
+                        "files": file_names,
+                        "ts": time.time(),
+                    }
+                    self._runs[run_id].setdefault("chat", []).append(assistant_msg)
+                    ws_path = self._runs[run_id].get("workspace_path") or ""
+
+                if ws_path and files:
+                    written = self._sync_files_to_folder(Path(ws_path), files)
+                    self._emit(run_id, "workspace_synced", {"workspace_path": ws_path, "files_written": written})
 
                 self._emit(run_id, "artifacts_updated", {"files": files, "static_checks": static_checks, "cycle": 1})
                 self._emit(run_id, "qa_updated", {"qa": qa_summary})
                 self._persist_run(run_id)
+                self._emit(run_id, "chat_updated", {"chat": self._runs[run_id]["chat"]})
                 self._emit(run_id, "review_updated", {"review": review_summary})
                 self._emit(run_id, "run_complete", {"status": "completed", "review": review_summary, "qa": qa_summary})
                 with self._lock:
@@ -525,6 +757,8 @@ class RunManager:
                     {"goal": goal, "constraints": constraints, "cycle": cycle, "auto_fix": auto_fix},
                 )
                 files = extract_code_files(coder_output)
+                if not files:
+                    raise ProviderError("Coder model did not return any code files. Please retry or switch models.")
                 static_checks = run_static_python_checks(files)
                 with self._lock:
                     self._runs[run_id]["files"] = files
@@ -578,8 +812,26 @@ class RunManager:
                 self._runs[run_id]["review"] = review_summary
                 self._runs[run_id]["status"] = "completed"
                 self._runs[run_id]["finished_at"] = time.time()
+                file_names = [f["path"] for f in files]
+                assistant_msg = {
+                    "id": f"msg-{uuid.uuid4().hex[:8]}",
+                    "role": "assistant",
+                    "text": (
+                        f"Completed full 4-AI pipeline (Score {review_summary.get('overall_score', 90)}/100) "
+                        f"with {len(file_names)} file(s): {', '.join(file_names) or 'none'}."
+                    ),
+                    "files": file_names,
+                    "ts": time.time(),
+                }
+                self._runs[run_id].setdefault("chat", []).append(assistant_msg)
+                ws_path = self._runs[run_id].get("workspace_path") or ""
+
+            if ws_path and files:
+                written = self._sync_files_to_folder(Path(ws_path), files)
+                self._emit(run_id, "workspace_synced", {"workspace_path": ws_path, "files_written": written})
 
             self._persist_run(run_id)
+            self._emit(run_id, "chat_updated", {"chat": self._runs[run_id]["chat"]})
             self._emit(run_id, "review_updated", {"review": review_summary})
             self._emit(run_id, "run_complete", {"status": "completed", "review": review_summary, "qa": qa_summary})
             with self._lock:
@@ -595,7 +847,17 @@ class RunManager:
                 for st in self._runs[run_id]["stages"].values():
                     if st["status"] == "running":
                         st["status"] = final_status
+                self._runs[run_id].setdefault("chat", []).append(
+                    {
+                        "id": f"msg-{uuid.uuid4().hex[:8]}",
+                        "role": "assistant",
+                        "text": f"Build {final_status}: {exc}",
+                        "ts": time.time(),
+                    }
+                )
+                chat_snapshot = copy.deepcopy(self._runs[run_id]["chat"])
             self._persist_run(run_id)
+            self._emit(run_id, "chat_updated", {"chat": chat_snapshot})
             self._emit(run_id, "run_error", {"status": final_status, "error": str(exc)})
             with self._lock:
                 self._runs[run_id]["events_complete"] = True
@@ -608,3 +870,251 @@ class RunManager:
             self._emit(run_id, "run_error", {"status": "failed", "error": str(exc)})
             with self._lock:
                 self._runs[run_id]["events_complete"] = True
+
+    def send_chat(self, run_id: str, payload: dict[str, Any]) -> str:
+        """Start an iterative follow-up chat edit on an existing project run."""
+        message = str(payload.get("message") or "").strip()
+        if not message:
+            raise ValueError("Chat message cannot be empty.")
+
+        raw_coder = payload.get("coder") or {}
+        with self._lock:
+            run = self._runs.get(run_id)
+            if not run:
+                raise KeyError("Run not found")
+            if run.get("status") == "running":
+                raise ValueError("A build or chat turn is already running for this project.")
+
+            existing_coder = (run.get("models") or {}).get("coder") or {}
+            coder_cfg = ModelConfig(
+                provider=str(raw_coder.get("provider") or existing_coder.get("provider") or "simulated"),
+                model=str(raw_coder.get("model") or existing_coder.get("model") or "sim-coder-sonnet"),
+                api_key=str(raw_coder.get("api_key") or ""),
+                base_url=str(raw_coder.get("base_url") or existing_coder.get("base_url") or ""),
+                temperature=float(raw_coder.get("temperature", existing_coder.get("temperature", 0.3))),
+                persona=str(raw_coder.get("persona") or existing_coder.get("persona") or ""),
+            )
+            user_msg = {
+                "id": f"msg-{uuid.uuid4().hex[:8]}",
+                "role": "user",
+                "text": message,
+                "ts": time.time(),
+            }
+            run.setdefault("chat", []).append(user_msg)
+            run["status"] = "running"
+            run["error"] = None
+            run["events_complete"] = False
+            self._events[run_id] = []
+            self._cancel_flags[run_id] = threading.Event()
+            chat_snapshot = copy.deepcopy(run["chat"])
+
+        self._emit(run_id, "chat_updated", {"chat": chat_snapshot})
+        thread = threading.Thread(
+            target=self._execute_chat_turn,
+            args=(run_id, message, coder_cfg),
+            daemon=True,
+        )
+        thread.start()
+        return user_msg["id"]
+
+    def _execute_chat_turn(self, run_id: str, message: str, coder_cfg: ModelConfig) -> None:
+        cancel_event = self._cancel_flags[run_id]
+        started = time.time()
+        entry_id = f"chat-{uuid.uuid4().hex[:8]}"
+
+        with self._lock:
+            run = copy.deepcopy(self._runs[run_id])
+            current_files = run.get("files") or []
+            chat_history = run.get("chat") or []
+            timeline_item = {
+                "id": entry_id,
+                "role": "coder",
+                "cycle": len([t for t in run.get("timeline") or [] if t.get("role") == "coder"]) + 1,
+                "provider": coder_cfg.provider,
+                "model": coder_cfg.model,
+                "status": "running",
+                "output": "",
+                "started_at": started,
+                "duration_ms": 0,
+            }
+            self._runs[run_id].setdefault("timeline", []).append(timeline_item)
+            self._runs[run_id]["stages"]["coder"]["status"] = "running"
+            self._runs[run_id]["stages"]["coder"]["output"] = ""
+
+        self._emit(
+            run_id,
+            "stage_start",
+            {
+                "entry_id": entry_id,
+                "role": "coder",
+                "cycle": timeline_item["cycle"],
+                "provider": coder_cfg.provider,
+                "model": coder_cfg.model,
+            },
+        )
+
+        try:
+            def on_chunk(chunk: str) -> None:
+                with self._lock:
+                    self._runs[run_id]["stages"]["coder"]["output"] += chunk
+                    for item in self._runs[run_id].get("timeline") or []:
+                        if item["id"] == entry_id:
+                            item["output"] += chunk
+                self._emit(
+                    run_id,
+                    "stage_chunk",
+                    {"entry_id": entry_id, "role": "coder", "cycle": timeline_item["cycle"], "chunk": chunk},
+                )
+
+            if coder_cfg.provider == "simulated":
+                output = self._build_simulated_chat_edit(current_files, message)
+                for chunk in re.findall(r"\S+\s*", output):
+                    if cancel_event.is_set():
+                        raise ProviderError("Run cancelled by user.")
+                    on_chunk(chunk)
+                    time.sleep(0.008)
+            else:
+                files_block = "\n\n".join(
+                    f"### File: `{f['path']}`\n```{f.get('language', 'text')}\n{f['content']}```"
+                    for f in current_files
+                )[:24000]
+                recent_chat = "\n".join(
+                    f"{m['role'].upper()}: {m['text']}"
+                    for m in chat_history[-6:]
+                )
+                prompt = (
+                    f"Project Goal: {run.get('goal', '')}\n"
+                    f"Constraints: {run.get('constraints') or 'None'}\n\n"
+                    f"Recent Conversation:\n{recent_chat}\n\n"
+                    f"Current Workspace Files:\n{files_block or '(none yet)'}\n\n"
+                    f"User Follow-up Request:\n{message}"
+                )
+                output = call_model_stream(
+                    config=coder_cfg,
+                    role="coder",
+                    system_prompt=FOLLOWUP_CODER_PROMPT,
+                    user_prompt=prompt,
+                    context={"goal": run.get("goal", ""), "cycle": timeline_item["cycle"]},
+                    on_chunk=on_chunk,
+                    cancel_check=cancel_event.is_set,
+                )
+
+            duration_ms = int((time.time() - started) * 1000)
+            extracted = extract_code_files(output)
+            merged_files = copy.deepcopy(current_files)
+            by_path = {f["path"]: idx for idx, f in enumerate(merged_files)}
+            changed_paths: list[str] = []
+            for f in extracted:
+                changed_paths.append(f["path"])
+                if f["path"] in by_path:
+                    merged_files[by_path[f["path"]]] = f
+                else:
+                    by_path[f["path"]] = len(merged_files)
+                    merged_files.append(f)
+
+            static_checks = run_static_python_checks(merged_files)
+            summary_text = self._extract_chat_summary(output, changed_paths)
+
+            with self._lock:
+                self._runs[run_id]["files"] = merged_files
+                if self._runs[run_id].get("qa"):
+                    self._runs[run_id]["qa"]["static_checks"] = static_checks
+                self._runs[run_id]["stages"]["coder"]["status"] = "done"
+                self._runs[run_id]["stages"]["coder"]["duration_ms"] = duration_ms
+                for item in self._runs[run_id].get("timeline") or []:
+                    if item["id"] == entry_id:
+                        item["status"] = "done"
+                        item["duration_ms"] = duration_ms
+                assistant_msg = {
+                    "id": f"msg-{uuid.uuid4().hex[:8]}",
+                    "role": "assistant",
+                    "text": summary_text,
+                    "files": changed_paths,
+                    "duration_ms": duration_ms,
+                    "ts": time.time(),
+                }
+                self._runs[run_id].setdefault("chat", []).append(assistant_msg)
+                self._runs[run_id]["status"] = "completed"
+                self._runs[run_id]["finished_at"] = time.time()
+                ws_path = self._runs[run_id].get("workspace_path") or ""
+                chat_snapshot = copy.deepcopy(self._runs[run_id]["chat"])
+                qa_snapshot = copy.deepcopy(self._runs[run_id].get("qa"))
+                review_snapshot = copy.deepcopy(self._runs[run_id].get("review"))
+
+            if ws_path and merged_files:
+                written = self._sync_files_to_folder(Path(ws_path), merged_files)
+                self._emit(run_id, "workspace_synced", {"workspace_path": ws_path, "files_written": written})
+
+            self._persist_run(run_id)
+            self._emit(run_id, "stage_done", {"entry_id": entry_id, "role": "coder", "cycle": timeline_item["cycle"], "duration_ms": duration_ms, "chars": len(output)})
+            self._emit(run_id, "artifacts_updated", {"files": merged_files, "static_checks": static_checks, "cycle": timeline_item["cycle"]})
+            self._emit(run_id, "chat_updated", {"chat": chat_snapshot})
+            self._emit(run_id, "run_complete", {"status": "completed", "review": review_snapshot, "qa": qa_snapshot})
+            with self._lock:
+                self._runs[run_id]["events_complete"] = True
+
+        except ProviderError as exc:
+            is_cancelled = cancel_event.is_set()
+            final_status = "cancelled" if is_cancelled else "failed"
+            with self._lock:
+                self._runs[run_id]["status"] = final_status
+                self._runs[run_id]["error"] = str(exc)
+                self._runs[run_id].setdefault("chat", []).append(
+                    {"id": f"msg-{uuid.uuid4().hex[:8]}", "role": "assistant", "text": f"Edit stopped: {exc}", "ts": time.time()}
+                )
+                chat_snapshot = copy.deepcopy(self._runs[run_id]["chat"])
+            self._persist_run(run_id)
+            self._emit(run_id, "chat_updated", {"chat": chat_snapshot})
+            self._emit(run_id, "run_error", {"status": final_status, "error": str(exc)})
+            with self._lock:
+                self._runs[run_id]["events_complete"] = True
+        except Exception as exc:
+            with self._lock:
+                self._runs[run_id]["status"] = "failed"
+                self._runs[run_id]["error"] = f"Chat update error: {exc}"
+                self._runs[run_id].setdefault("chat", []).append(
+                    {"id": f"msg-{uuid.uuid4().hex[:8]}", "role": "assistant", "text": f"Error: {exc}", "ts": time.time()}
+                )
+                chat_snapshot = copy.deepcopy(self._runs[run_id]["chat"])
+            self._persist_run(run_id)
+            self._emit(run_id, "chat_updated", {"chat": chat_snapshot})
+            self._emit(run_id, "run_error", {"status": "failed", "error": str(exc)})
+            with self._lock:
+                self._runs[run_id]["events_complete"] = True
+
+    @staticmethod
+    def _extract_chat_summary(output: str, changed_paths: list[str]) -> str:
+        m = re.search(r"###\s*Summary\s*\n(.+)", output, re.DOTALL | re.IGNORECASE)
+        if m:
+            summary = m.group(1).strip()
+            if summary:
+                return summary[:600]
+        if changed_paths:
+            return f"Updated {len(changed_paths)} file(s): {', '.join(changed_paths)}."
+        return "Applied your requested update."
+
+    @staticmethod
+    def _build_simulated_chat_edit(current_files: list[dict[str, str]], message: str) -> str:
+        import html as _html
+
+        safe_note = _html.escape(message[:120], quote=True)
+        html_file = next((f for f in current_files if f["path"].endswith(".html")), None)
+        if html_file:
+            updated_html = html_file["content"]
+            badge = f'<div data-agenthq-update="true" style="position:fixed;bottom:10px;right:10px;padding:6px 10px;border-radius:8px;background:rgba(0,69,55,0.92);color:#fff;font:600 11px/1.3 sans-serif;z-index:9999;">Updated: {safe_note}</div>'
+            if "</body>" in updated_html:
+                updated_html = updated_html.replace("</body>", f"  {badge}\n</body>", 1)
+            else:
+                updated_html += f"\n{badge}\n"
+            return (
+                f"### File: `{html_file['path']}`\n"
+                f"```html\n{updated_html}```\n\n"
+                f"### Summary\n"
+                f"- Updated `{html_file['path']}` to apply: {message}\n"
+            )
+        return (
+            f"### File: `README_CHANGES.md`\n"
+            f"```markdown\n# Change Note\n\n- {message}\n```\n\n"
+            f"### Summary\n"
+            f"- Added `README_CHANGES.md` capturing: {message}\n"
+        )

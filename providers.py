@@ -44,9 +44,10 @@ PROVIDER_CATALOG = [
         "requires_key": True,
         "default_base_url": "https://generativelanguage.googleapis.com/v1beta",
         "models": [
-            {"id": "gemini-2.5-pro", "label": "Gemini 2.5 Pro"},
-            {"id": "gemini-2.5-flash", "label": "Gemini 2.5 Flash"},
-            {"id": "gemini-2.0-flash", "label": "Gemini 2.0 Flash"},
+            {"id": "gemini-3-flash-preview", "label": "Gemini 3 Flash Preview"},
+            {"id": "gemini-3.5-flash-lite", "label": "Gemini 3.5 Flash-Lite"},
+            {"id": "gemini-3.8-flash", "label": "Gemini 3.8 Flash"},
+            {"id": "gemini-4-hydrogen", "label": "Gemini 4 Hydrogen"},
         ],
     },
     {
@@ -1445,8 +1446,8 @@ def _is_ollama_url(base_url: str) -> bool:
 
 def _role_token_budget(role: str, local_ollama: bool = False) -> int:
     if local_ollama:
-        return {"researcher": 360, "coder": 2200, "qa": 360, "reviewer": 360}.get(role, 600)
-    return {"researcher": 900, "coder": 4096, "qa": 900, "reviewer": 900}.get(role, 2048)
+        return {"researcher": 360, "coder": 4096, "qa": 360, "reviewer": 360}.get(role, 600)
+    return {"researcher": 900, "coder": 8192, "qa": 900, "reviewer": 900}.get(role, 2048)
 
 
 def _post_ollama_chat(
@@ -1556,24 +1557,29 @@ def call_model_stream(
         if not key:
             raise ProviderError("Google Gemini requires an API key.")
         base = (config.base_url or "https://generativelanguage.googleapis.com/v1beta").rstrip("/")
-        model_name = config.model or "gemini-2.5-flash"
-        url = f"{base}/models/{model_name}:streamGenerateContent?alt=sse&key={key}"
+        model_name = config.model or "gemini-3-flash-preview"
+        url = f"{base}/models/{model_name}:streamGenerateContent?alt=sse"
+        token_budget = max(2048, _role_token_budget(role, local_ollama=False))
         body = {
             "systemInstruction": {"parts": [{"text": full_system}]},
             "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
             "generationConfig": {
                 "temperature": float(config.temperature),
-                "maxOutputTokens": _role_token_budget(role, local_ollama=False),
+                "maxOutputTokens": token_budget,
             },
         }
         return _post_sse_request(
             url=url,
-            headers={"Content-Type": "application/json"},
+            headers={
+                "Content-Type": "application/json",
+                "x-goog-api-key": key,
+            },
             body=body,
             extract_text=lambda obj: "".join(
                 p.get("text", "")
                 for c in obj.get("candidates", [])
                 for p in c.get("content", {}).get("parts", [])
+                if not p.get("thought")
             ),
             on_chunk=on_chunk,
             cancel_check=cancel_check,
